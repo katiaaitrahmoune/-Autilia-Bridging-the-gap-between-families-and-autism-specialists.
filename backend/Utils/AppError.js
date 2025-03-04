@@ -10,4 +10,4 @@ Error.captureStackTrace(this, this.constructor);
     }
 }
 
-module.exports = AppError;
+export default AppError;
