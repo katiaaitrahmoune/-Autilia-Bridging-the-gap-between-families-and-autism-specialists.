@@ -8,7 +8,7 @@ dotenv.config()
 const app = express() 
 app.use(express.json())
 app.use(cookieParser())
-app.use(cors({ credentials: true, origin: "http://127.0.0.1:5500" }));
+app.use(cors({ credentials: true, origin: "http://127.0.0.1:5175" }));
 app.use('/' , authRoute)
 app.listen(process.env.PORT , ()=>{
     connectDB()

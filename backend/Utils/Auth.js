@@ -1,6 +1,6 @@
 import { promisify } from "util";
 import jwt from "jsonwebtoken";
-import User from "../models/userModel";
+import User from "../models/userModel.js";
 
 export async function protect(req, res, next) {
   const token = req.cookies.token;
@@ -16,7 +16,7 @@ export async function protect(req, res, next) {
     return res
       .status(401)
       .json({ succes: false, error: "User no longer exists" });
-  if (user.changedPasswordAfter(docoded.iat)) {
+  if (user.changedPasswordAfter(decoded.iat)) {
     return res.status(401).json({
       succes: false,
       error: "User recently changed password! please log in again",
