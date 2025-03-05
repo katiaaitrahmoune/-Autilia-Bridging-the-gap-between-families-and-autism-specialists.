@@ -71,12 +71,12 @@ export const getInvitations = async (req, res) => {
     if (!doctor) {
       return res
         .status(500)
-        .json({ succes: false, message: "token invsalid or smthng like that" });
+        .json({ succes: false, message: "you are not logged in ! please login " });
     }
     const invitations = await Invitation.find({ receiver: doctor._id })
       .populate("sender", "name")
       .populate("receiver", "name");
-    res.status(200).json({ succes: true, invitation: invitations });
+    res.status(200).json({ succes: true,  invitations });
   } catch (error) {
     console.log(error.message);
     return res.status(500).json({ succes: false, error: error.message });
@@ -84,58 +84,35 @@ export const getInvitations = async (req, res) => {
 };
 export const acceptInvitation = async (req, res) => {
   try {
-    // get invitation by id
+    // 1)get invitation by id
     const { invId } = req.body;
-    if (!invId) {
+   
+    //2) get doctor
+    const doctor = req.user;
+    //3) accept : nrodo accepted=true , nzido l id te3 psychologue w orthophoniste lel parent, nsuprimo  les invitations ga3 li rslhom hedek l parent apar li tacciptat ,
+    const invitation = await Invitation.findById(invId);
+    if (!invitation||invitation.accepted===true) {
       return res
         .status(500)
-        .json({ succes: false, message: "this invitation is invalid" });
+        .json({ succes: false, message: "this invitation is invalid or already accepted" });
     }
-    // decide if the role of doctor is psycho or ortho from cookies
-    const doctor = req.user;
-
-    // get the user who sent invitation
-    const invitation = await Invitation.findById(invId);
-    const senderId = invitation.sender.toString(); // ki njbdo id mel modele complet yjbd comme object tsema khsna n7wloh l stribgt
-
-    //change the state of acceptance depending on the role of doctor
-    let updatedPatient;
-    let updatedInv;
-    if (doctor.role == "psychologue") {
-      updatedPatient = await User.findByIdAndUpdate(
-        senderId,
-        { etatPsychologue: doctor._id },
-        { new: true }
-      );
-      updatedInv = await Invitation.findByIdAndUpdate(
-        invId,
-        { acceptedByDoctor: true },
-        { new: true }
-      );
-    } else if (doctor.role == "orthophoniste") {
-      updatedPatient = await User.findByIdAndUpdate(
-        senderId,
-        { etatOrthophoniste: doctor._id },
-        { new: true }
-      );
-      updatedInv = await Invitation.findByIdAndUpdate(
-        invId,
-        { acceptedByDoctor: true },
-        { new: true }
-      );
-    }
-
-    if (!updatedPatient) {
-      return res.status(500).json({ succes: false, message: "invalid user " });
-    }
-    // after accepting inv we should delete it
-    await Invitation.findByIdAndDelete(invId);
-    res
-      .status(200)
-      .json({
-        succes: true,
-        message: `invitation has been accepted by ${doctor.role}`,
-      });
+     
+   const updatedInv = await Invitation.findByIdAndUpdate(
+      invId,
+      { accepted: true },
+      { new: true }
+    );
+    const senderId = updatedInv.sender.toString();
+    await User.findByIdAndUpdate(
+      senderId,
+      { psychologueId: doctor._id ,
+        orthophonisteId:doctor.orthophonisteId
+      },
+      { new: true }
+    );
+   
+     await Invitation.deleteMany({accepted : false , sender : senderId})
+     res.status(200).json({succes : true , message:"invitation has been accepted  by our team and the parent is added to our list of patient"})
   } catch (error) {
     console.log(error.message);
     res.status(200).json({ succes: false, error: error.message });
