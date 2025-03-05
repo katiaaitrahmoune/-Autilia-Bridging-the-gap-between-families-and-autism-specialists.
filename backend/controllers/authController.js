@@ -47,7 +47,10 @@ export const parentLogin = catchAsync(async (req, res, next) => {
     return next(new AppError("Please provide your information", 400));
   }
 
-  const user = await User.findOne({ email, role: "parent" }).select("+password");
+  const user = await User.findOne({ email, role: "parent" }).select("+password").populate([
+    { path: "orthophonisteId", select: "name" },
+    { path: "psychologueId", select: "name" }
+  ]);
 
   if (!user || !(await user.correctPassword(password, user.password))) {
     return next(new AppError("Incorrect information", 400));

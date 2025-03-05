@@ -47,6 +47,7 @@ const user_schema = new mongoose.Schema({
 
   psychologueId: {
     type: mongoose.Schema.Types.ObjectId,
+    ref :'User'
   },
   description: {
     type: String,
