@@ -56,6 +56,7 @@ const user_schema = new mongoose.Schema({
   },
   orthophonisteId: {
     type: mongoose.Schema.Types.ObjectId,
+    ref : 'User',// we should work with reference here to populate the orthophoniste info
     required: function () {
       return this.role === "psychologue"
     },
