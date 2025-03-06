@@ -9,8 +9,9 @@ export const sendInvitation = async (req, res) => {
       return res.status(500).json({ succes: false, message: "invalid user" });
     }
 
-    const { psychologueId, orthophonisteId } = req.body;
-    if (!psychologueId) {
+    const { psychologueId} = req.body
+    const psychologue = await User.findById(psychologueId)
+    if (!psychologue||psychologue.role==="psychologue") {
       return res
         .status(500)
         .json({
@@ -18,6 +19,7 @@ export const sendInvitation = async (req, res) => {
           message: "No doctor found or can't send invitation to this doctor ",
         });
     }
+    const orthophonisteId = psychologue.orthophonisteId
     if (!orthophonisteId) {
       return res
         .status(500)
@@ -29,6 +31,7 @@ export const sendInvitation = async (req, res) => {
     const existingInvitation = await Invitation.findOne({
       parentId: parent._id,
        psychologueId,
+       orthophonisteId,
     });
    
 
@@ -118,7 +121,7 @@ export const getDoctors = async (req, res) => {
   try {
     const doctors = await User.find({
       role: { $in: ["psychologue"] },
-    }).select("name city price orthophonisteId").lean()//.populate("orthophonisteId", "name, dateOfBirth");
+    }).select("name city price  yers profilePicture orthophonisteId").lean()//.populate("orthophonisteId", "name, dateOfBirth");
     res.status(200).json({ succes: true, doctors  });
   } catch (error) {
     console.log(error.message);
