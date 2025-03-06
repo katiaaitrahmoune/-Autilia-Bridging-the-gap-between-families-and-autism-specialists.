@@ -118,13 +118,25 @@ export const getDoctors = async (req, res) => {
   try {
     const doctors = await User.find({
       role: { $in: ["psychologue"] },
-    }).populate("orthophonisteId", "name, dateOfBirth");
-    res.status(200).json({ succes: true, doctors: doctors });
+    }).select("name city price orthophonisteId").lean()//.populate("orthophonisteId", "name, dateOfBirth");
+    res.status(200).json({ succes: true, doctors  });
   } catch (error) {
     console.log(error.message);
     res.status(500).json({ succes: false, error: error.message });
   }
 };
+export const getDoctorsDetails =async(req,res)=>{
+  try{
+    const doctors=await User.find({
+      role: { $in : ["psychologue"] },
+    }).select("description orthophonisteId").lean().populate("orthophonisteId" , "name description experience")
+    res.status(200).json({succes : true , doctors})
+  }catch(error){
+    console.log(error.message)
+    res.status(500).json({succes : false , error : error.message})
+  }
+
+}
 export const getPatientsList = async(req, res)=>{
     try{
     const patients = await User.find({

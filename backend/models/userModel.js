@@ -52,7 +52,7 @@ const user_schema = new mongoose.Schema({
   description: {
     type: String,
     required: function () {
-      return this.role === "psychologue";
+      return (this.role === "psychologue" || this.role==="orthophoniste");
     },
   },
   orthophonisteId: {
@@ -61,6 +61,18 @@ const user_schema = new mongoose.Schema({
     required: function () {
       return this.role === "psychologue"
     },
+  },
+  price :{
+    type : Number , 
+    required : function(){
+      return this.role==="psychologue"
+    }
+  },
+  experience : {
+    type : Number , 
+    required : function(){
+      return this.role==="psychologue"
+    }
   },
 
   passwordChangedAt: Date,
