@@ -26,16 +26,13 @@ export const sendInvitation = async (req, res) => {
           message: "the psychologue is not linked to any orthophoniste ",
         });
     }
-    const existingInvitationToPsychologue = await Invitation.findOne({
-      sender: parent._id,
-      receiver: psychologueId,
+    const existingInvitation = await Invitation.findOne({
+      parentId: parent._id,
+       psychologueId,
     });
-    const existingInvitationToOrthophoniste = await Invitation.findOne({
-        sender: parent._id,
-        receiver: orthophonisteId,
-      });
+   
 
-    if (existingInvitationToPsychologue||existingInvitationToOrthophoniste) {
+    if (existingInvitation) {
       return res
         .status(400)
         .json({
@@ -43,22 +40,23 @@ export const sendInvitation = async (req, res) => {
           message: "Invitation already sent to this doctor",
         });
     }
-    const invitationToPsychologue = new Invitation({
-      sender: parent._id,
-      receiver: psychologueId,
+    const newInvitation = new Invitation({
+      parentId: parent._id,
+       psychologueId,
+       orthophonisteId
     })
-    const invitationToOrthophoniste = new Invitation({
-      sender: parent._id,
-      receiver: orthophonisteId,
-    })
-    await invitationToPsychologue.save();
-    await invitationToOrthophoniste.save();
+   
+    await newInvitation.save();
 
-    await invitationToPsychologue.populate('receiver' , 'name');
-    await invitationToOrthophoniste.populate('receiver' , 'name');
+
+    await newInvitation.populate([
+        { path: 'psychologueId', select: 'name' },
+        { path: 'orthophonisteId', select: 'name' }
+    ]);
+    
     res
       .status(200)
-      .json({ succes: true, message: `invitation has been sent to doctors`, invitationToPsychologue , invitationToOrthophoniste });
+      .json({ succes: true, message: `invitation has been sent to doctors`, newInvitation });
   } catch (error) {
     console.log(error.message);
     return res.status(500).json({ succes: false, error: error.message });
@@ -68,14 +66,12 @@ export const sendInvitation = async (req, res) => {
 export const getInvitations = async (req, res) => {
   try {
     const doctor = req.user;
-    if (!doctor) {
-      return res
-        .status(500)
-        .json({ succes: false, message: "you are not logged in ! please login " });
+    let invitations
+    if(doctor.role==="orthophoniste"){
+        invitations=await Invitation.find({orthophonisteId : doctor._id , status : false}).populate({ path: 'parentId', select: 'name' });
+    } else if(doctor.role==="psychologue"){
+        invitations=await Invitation.find({psychologueId : doctor._id ,  status : false}).populate({ path: 'parentId', select: 'name' });
     }
-    const invitations = await Invitation.find({ receiver: doctor._id })
-      .populate("sender", "name")
-      .populate("receiver", "name");
     res.status(200).json({ succes: true,  invitations });
   } catch (error) {
     console.log(error.message);
@@ -85,7 +81,7 @@ export const getInvitations = async (req, res) => {
 export const acceptInvitation = async (req, res) => {
   try {
     // 1)get invitation by id
-    const { invId } = req.body;
+    const  invId  = req.params.invitationId;
    
     //2) get doctor
     const doctor = req.user;
@@ -99,19 +95,19 @@ export const acceptInvitation = async (req, res) => {
      
    const updatedInv = await Invitation.findByIdAndUpdate(
       invId,
-      { accepted: true },
+      { status: true },
       { new: true }
     );
-    const senderId = updatedInv.sender.toString();
+    const parentId = updatedInv.parentId.toString();
     await User.findByIdAndUpdate(
-      senderId,
+      parentId,
       { psychologueId: doctor._id ,
         orthophonisteId:doctor.orthophonisteId
       },
       { new: true }
     );
-   
-     await Invitation.deleteMany({accepted : false , sender : senderId})
+
+     await Invitation.deleteMany({ parentId  :  parentId})
      res.status(200).json({succes : true , message:"invitation has been accepted  by our team and the parent is added to our list of patient"})
   } catch (error) {
     console.log(error.message);
@@ -129,3 +125,29 @@ export const getDoctors = async (req, res) => {
     res.status(500).json({ succes: false, error: error.message });
   }
 };
+export const getPatientsList = async(req, res)=>{
+    try{
+    const patients = await User.find({
+        role : "parent" , 
+        $or:[
+            {psychologueId : req.user.id},
+            {orthophonisteId : req.user.id}
+        ]
+    })
+    res.status(200).json({succes : true , patients})
+    }catch(error){
+        console.log(error.message)
+        res.status(500).json({succes : false , error : error.message})
+    }
+}
+export const getPatient = async(req , res)=>{
+    try{
+
+const patient = await User.findById(req.params.patientId)
+if(!patient){return res.status(500).json({succes : false , error : "patient unavaible"})}
+return res.status(200).json({succes : true , patient})
+    }catch(error){
+        console.log(error.message)
+        res.status(500).json({succes : false , error : error.message})
+    }
+}
