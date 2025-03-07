@@ -1,5 +1,6 @@
 import User from "../models/userModel.js";
 import Invitation from "../models/invitationModel.js";
+import mongoose from "mongoose"
 import catchAsync from "../Utils/CatchAsync.js";
 import AppError from "../Utils/AppError.js";
 export const sendInvitation = async (req, res) => {
@@ -10,8 +11,11 @@ export const sendInvitation = async (req, res) => {
     }
 
     const { psychologueId} = req.body
+    if(!mongoose.isValidObjectId(psychologueId)){
+      return res.status(400).json({succes : false , error : "unvalid psychologue "})
+    }
     const psychologue = await User.findById(psychologueId)
-    if (!psychologue||psychologue.role==="psychologue") {
+    if (!psychologue||psychologue.role!="psychologue") {
       return res
         .status(500)
         .json({
@@ -53,13 +57,15 @@ export const sendInvitation = async (req, res) => {
 
 
     await newInvitation.populate([
+      { path: 'parentId', select: 'name' },
         { path: 'psychologueId', select: 'name' },
         { path: 'orthophonisteId', select: 'name' }
-    ]);
+    ])
+   
     
     res
       .status(200)
-      .json({ succes: true, message: `invitation has been sent to doctors`, newInvitation });
+      .json({ succes: true, message: `invitation has been sent to doctors` });
   } catch (error) {
     console.log(error.message);
     return res.status(500).json({ succes: false, error: error.message });
@@ -69,11 +75,12 @@ export const sendInvitation = async (req, res) => {
 export const getInvitations = async (req, res) => {
   try {
     const doctor = req.user;
+    
     let invitations
     if(doctor.role==="orthophoniste"){
-        invitations=await Invitation.find({orthophonisteId : doctor._id , status : false}).populate({ path: 'parentId', select: 'name' });
+        invitations=await Invitation.find({orthophonisteId : doctor._id , status : false} , "parentId").populate({ path: 'parentId', select: 'name' } );
     } else if(doctor.role==="psychologue"){
-        invitations=await Invitation.find({psychologueId : doctor._id ,  status : false}).populate({ path: 'parentId', select: 'name' });
+        invitations=await Invitation.find({psychologueId : doctor._id ,  status : false} ,"parentId").populate({ path: 'parentId', select: 'name' } );
     }
     res.status(200).json({ succes: true,  invitations });
   } catch (error) {
@@ -130,10 +137,18 @@ export const getDoctors = async (req, res) => {
 };
 export const getDoctorsDetails =async(req,res)=>{
   try{
-    const doctors=await User.find({
-      role: { $in : ["psychologue"] },
-    }).select("description orthophonisteId").lean().populate("orthophonisteId" , "name description experience")
-    res.status(200).json({succes : true , doctors})
+    const {psychologueId} = req.body
+    if(!mongoose.isValidObjectId(psychologueId)){
+      return res.status(400).json({succes : false , error : "unvalid id"})
+    }
+    
+    const doctor = await User.findById(psychologueId, "description name orthophonisteId role")
+  .lean()
+  .populate("orthophonisteId", "name description experience profilePicture");
+  if(!doctor||doctor.role!="psychologue"){
+    return res.status(400).json({succes : false , error : "no doctors found "})
+  }
+    res.status(200).json({succes : true , doctor})
   }catch(error){
     console.log(error.message)
     res.status(500).json({succes : false , error : error.message})
@@ -148,7 +163,7 @@ export const getPatientsList = async(req, res)=>{
             {psychologueId : req.user.id},
             {orthophonisteId : req.user.id}
         ]
-    })
+    } ,"name childName" )
     res.status(200).json({succes : true , patients})
     }catch(error){
         console.log(error.message)
@@ -160,6 +175,9 @@ export const getPatient = async(req , res)=>{
 
 const patient = await User.findById(req.params.patientId)
 if(!patient){return res.status(500).json({succes : false , error : "patient unavaible"})}
+if(patient.psychologueId.toString()!==req.user.id&&patient.orthophonisteId.toString()!==req.user.id) {
+  return res.status(403).json({succes : false , error : "This doctor does not work with this parent"})
+}
 return res.status(200).json({succes : true , patient})
     }catch(error){
         console.log(error.message)

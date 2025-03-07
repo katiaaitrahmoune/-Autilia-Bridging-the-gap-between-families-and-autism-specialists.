@@ -36,12 +36,14 @@ const user_schema = new mongoose.Schema({
       return this.role == "parent";
     },
   },
-  test: { type: Boolean, default: false },
+  test: { type: Boolean , required :  function (el) {
+    return this.role === "parent";
+  },},
   autiliaTestResult: {
     type: Number,
     max: 100,
     required: function () {
-      return this.test === true;
+      return (this.test === true|| this.role==="parent");
     },
   },
 
@@ -71,7 +73,7 @@ const user_schema = new mongoose.Schema({
   experience : {
     type : Number , 
     required : function(){
-      return this.role==="psychologue"
+      return (this.role==="psychologue" || this.role==="orthophoniste")
     }
   },
 
