@@ -45,14 +45,13 @@ export const GetDoctorTasks = async (req, res) => {
 
 
 export const deleteTask = async (req, res) => {
-    try {
-        const { id } = req.body;
-
-        if (!mongoose.isValidObjectId(id)) {
-            return res.status(400).json({ message: 'Invalid task ID' });
-        }
-
-        const task = await Task.findByIdAndDelete(id).lean();
+        try {
+            const { taskid } = req.params;  
+    
+            if (!mongoose.isValidObjectId(taskid)) {
+                return res.status(400).json({ message: 'Invalid task ID' });
+            }
+        const task = await Task.findByIdAndDelete(taskid);
 
         if (!task) {
             return res.status(404).json({ message: 'Task not found' });
@@ -69,13 +68,13 @@ export const deleteTask = async (req, res) => {
 
 export const TaskStatus = async (req, res) => {
     try {
-        const { id } = req.body;
-        
-        if (!mongoose.isValidObjectId(id)) {
+        const { taskid } = req.params;  
+
+        if (!mongoose.isValidObjectId(taskid)) {
             return res.status(400).json({ message: 'Invalid task ID' });
         }
 
-        const task = await Task.findById(id);
+        const task = await Task.findById(taskid);  
         if (!task) {
             return res.status(404).json({ message: 'Task not found' });
         }
@@ -92,6 +91,7 @@ export const TaskStatus = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
+
 
 
 export const sendNewTask = async (req, res) => {
