@@ -48,19 +48,23 @@ sendToken(user, 200, res);
   res.status(500).json({succes : false , error : error.message})
 }};
 
-export const parentLogin = catchAsync(async (req, res, next) => {
+export const parentLogin =  async(req, res) => {
+  try{
   const { email, password } = req.body;
 
   if (!email || !password) {
-    return next(new AppError("Please provide your information", 400));
+    return res.status(500).json({succes : false , error : "please provide your email and password"})
   }
 
   const user = await User.findOne({ email, role: "parent" }).select("+password");
 
   if (!user || !(await user.correctPassword(password, user.password))) {
-    return next(new AppError("Incorrect information", 400));
+    return res.status(500).json({succes : false , error : "incorrect informations"})
   }
   // Send token in cookie
   sendToken(user, 200, res);
-});
+}catch(error){
+  console.log(error.message)
+  res.status(500).json({succes : false , error : error.message})
+}};
 
