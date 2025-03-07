@@ -128,7 +128,7 @@ export const getDoctors = async (req, res) => {
   try {
     const doctors = await User.find({
       role: { $in: ["psychologue"] },
-    }).select("name city price  yers profilePicture orthophonisteId").lean()//.populate("orthophonisteId", "name, dateOfBirth");
+    }).select("name city price  experience profilePicture orthophonisteId").lean()//.populate("orthophonisteId", "name, dateOfBirth");
     res.status(200).json({ succes: true, doctors  });
   } catch (error) {
     console.log(error.message);
