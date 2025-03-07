@@ -42,30 +42,22 @@ const user = await User.findOne({email , role:{ $in :["orthophoniste" , "psychol
         .json({ succes: false, error: "incorrect informations" });
     }
 
-    sendToken(user, 200, res);
-  } catch (error) {
-    console.log(error.message);
-    res.status(500).json({ succes: false, error: error.message });
+sendToken(user, 200, res);
+});
+
+export const parentLogin = catchAsync(async (req, res, next) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return next(new AppError("Please provide your information", 400));
   }
-};
-export const parentLogin = async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    if (!email || !password) {
-      res
-        .status(500)
-        .json({ succes: false, error: "please provide your information" });
-    }
-    const user = await User.findOne({ email , role : "parent" }).select("+password");
-    if (!user || !(await user.correctPassword(password, user.password))) {
-      return res
-        .status(400)
-        .json({ succes: false, error: "incorrect informations" });
-    }
-    // send token in cookie
-    sendToken(user, 200, res);
-  } catch (error) {
-    console.log(error.message);
-    res.status(500).json({ succes: false, error: error.message });
+
+  const user = await User.findOne({ email, role: "parent" }).select("+password");
+
+  if (!user || !(await user.correctPassword(password, user.password))) {
+    return next(new AppError("Incorrect information", 400));
   }
-};
+  // Send token in cookie
+  sendToken(user, 200, res);
+});
+
