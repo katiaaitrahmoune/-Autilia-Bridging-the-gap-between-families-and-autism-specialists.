@@ -43,7 +43,10 @@ const user = await User.findOne({email , role:{ $in :["orthophoniste" , "psychol
     }
 
 sendToken(user, 200, res);
-});
+}catch(error){
+  console.log(error.messsage)
+  res.status(500).json({succes : false , error : error.message})
+}};
 
 export const parentLogin = catchAsync(async (req, res, next) => {
   const { email, password } = req.body;
