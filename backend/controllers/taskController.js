@@ -18,7 +18,9 @@ export const GetParentTasks = async (req, res) => {
         }).populate("doctoreId", "name");
 
         res.status(200).json(
-            { succes: true, psychTasks, orthTasks});
+            { succes: true,
+            psychTasks, orthTasks
+            });
 
     } catch (error) {
         console.error("Error fetching tasks:", error.message);
