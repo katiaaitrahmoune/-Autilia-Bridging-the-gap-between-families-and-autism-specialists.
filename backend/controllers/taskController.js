@@ -38,21 +38,21 @@ export const GetDoctorTasks = async (req, res) => {
          parentid = parentid.toString(); 
 
         if (!mongoose.isValidObjectId(parentid)) {
-            return res.status(400).json({ message: 'Invalid task ID' });
+            return res.status(400).json({succes : false ,message: 'Invalid task ID' });
         }
 
         const tasks = await Task.find({ doctoreId: req.user.id, parentId :parentid })
             .select('title description state');
 
         if (!tasks.length) {
-            return res.status(404).json({ message: 'No tasks assigned by this doctor to this parent' }); }
+            return res.status(404).json({succes : false, message: 'No tasks assigned by this doctor to this parent' }); }
 
         res.status(200).json({
-            status: true,
+            succes: true,
             data: tasks
         });
     } catch (error) {
-        res.status(500).json({status:false, message: error.message });
+        res.status(500).json({succes:false, message: error.message });
     }
 };
 
@@ -71,11 +71,11 @@ export const deleteTask = async (req, res) => {
         }
 
         res.status(200).json({
-            status:true,
+            succes:true,
             message: 'Task deleted successfully'
         });
     } catch (error) {
-        res.status(500).json({ status:false, message: error.message });
+        res.status(500).json({ succes:false, message: error.message });
     }
 };
 
@@ -85,24 +85,24 @@ export const TaskStatus = async (req, res) => {
         const { taskid } = req.params;  
 
         if (!mongoose.isValidObjectId(taskid)) {
-            return res.status(400).json({ message: 'Invalid task ID' });
+            return res.status(400).json({ succes : false ,message: 'Invalid task ID' });
         }
 
         const task = await Task.findById(taskid);  
         if (!task) {
-            return res.status(404).json({ message: 'Task not found' });
+            return res.status(404).json({ succes : false ,message: 'Task not found' });
         }
 
         task.state = !task.state;
         await task.save();
 
         res.status(200).json({
-            status: true,
+            succes: true,
             message: `Task marked as ${task.state ? 'completed' : 'not completed'}`,
         });
 
     } catch (error) {
-        res.status(500).json({status:false, message: error.message });
+        res.status(500).json({succes:false, message: error.message });
     }
 };
 
@@ -113,20 +113,20 @@ export const sendNewTask = async (req, res) => {
         const parentid = req.params.parentid
 
         if (!mongoose.isValidObjectId(parentid)) {
-            return res.status(400).json({ message: 'Invalid task ID' });
+            return res.status(400).json({succes : false , message: 'Invalid task ID' });
         }
 
 
        const parent = await User.findById(parentid).select('psychologueId orthophonisteId');
         
         if (!parent) {
-            return res.status(404).json({ message: 'Parent not found' });
+            return res.status(404).json({succes : false ,  message: 'Parent not found' });
         }
 
 
         const isAuthorized = parent.psychologueId?.equals(req.user.id) || parent.orthophonisteId?.equals(req.user.id);
         if (!isAuthorized) {
-            return res.status(403).json({ message: 'Unauthorized to assign tasks to this parent' });
+            return res.status(403).json({succes : false , message: 'Unauthorized to assign tasks to this parent' });
         }  
 
         let task = await Task.create({
@@ -142,11 +142,11 @@ export const sendNewTask = async (req, res) => {
         ]);
 
         res.status(201).json({
-            status: true,
+            succes: true,
             message: 'Task created successfully',
             data: task
         });
     } catch (error) {
-        res.status(500).json({ status:false ,message: error.message  });
+        res.status(500).json({ succes:false ,message: error.message  });
     }
 };
