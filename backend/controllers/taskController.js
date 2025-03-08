@@ -1,45 +1,59 @@
 import mongoose from 'mongoose';
-import Task from './../models/TaskModel.js';
+import Task from './../models/taskModel.js';
 import User from './../models/userModel.js';
 
-export const GetParentTasks = async (req, res) => {
+export const GetParentTasks = async (req, res) => {  
     try {
-        const tasks = await Task.find({ parentId: req.user.id })
-            .populate('doctoreId', 'name role')
-            .select('title description state');
+        const parent = req.user;
+        const parentid = parent._id.toString(); 
 
-        if (!tasks.length) {
-            return res.status(404).json({ message: 'No tasks assigned to this parent' });
-        }
+        const psychTasks = await Task.find({ 
+            parentId: parentid, 
+            doctoreId: parent.psychologueId 
+        }).populate("doctoreId", "name");
 
-        res.status(200).json({
-            status: 'success',
-            results: tasks.length,
-            data: tasks
-        });
+        const orthTasks = await Task.find({ 
+            parentId: parentid, 
+            doctoreId: parent.orthophonisteId
+        }).populate("doctoreId", "name");
+
+        res.status(200).json(
+            { succes: true, psychTasks, orthTasks
+
+             });
+
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error("Error fetching tasks:", error.message);
+        res.status(500).json({ succes: false, error: error.message });
     }
 };
 
 
+
+
+
 export const GetDoctorTasks = async (req, res) => {
     try {
-        const tasks = await Task.find({ doctoreId: req.user.id })
-            .populate('parentId', 'name')
+        let parentid = req.params.parentid
+         parentid = parentid.toString(); 
+
+        if (!mongoose.isValidObjectId(parentid)) {
+            return res.status(400).json({ message: 'Invalid task ID' });
+        }
+
+        const tasks = await Task.find({ doctoreId: req.user.id, parentId :parentid })
             .select('title description state');
 
         if (!tasks.length) {
-            return res.status(404).json({ message: 'No tasks assigned by this doctor' });
+            return res.status(404).json({ message: 'No tasks assigned by this doctor to this parent' });
         }
 
         res.status(200).json({
-            status: 'success',
-            results: tasks.length,
+            status: true,
             data: tasks
         });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({status:false, message: error.message });
     }
 };
 
@@ -58,10 +72,11 @@ export const deleteTask = async (req, res) => {
         }
 
         res.status(200).json({
+            status:true,
             message: 'Task deleted successfully'
         });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ status:false, message: error.message });
     }
 };
 
@@ -83,12 +98,12 @@ export const TaskStatus = async (req, res) => {
         await task.save();
 
         res.status(200).json({
+            status: true,
             message: `Task marked as ${task.state ? 'completed' : 'not completed'}`,
-            data: task
         });
 
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({status:false, message: error.message });
     }
 };
 
@@ -96,7 +111,14 @@ export const TaskStatus = async (req, res) => {
 
 export const sendNewTask = async (req, res) => {
     try {
-        const parent = await User.findById(req.params.parentid).select('psychologueId orthophonisteId');
+        const parentid = req.params.parentid
+
+        if (!mongoose.isValidObjectId(parentid)) {
+            return res.status(400).json({ message: 'Invalid task ID' });
+        }
+
+
+       const parent = await User.findById(parentid).select('psychologueId orthophonisteId');
         
         if (!parent) {
             return res.status(404).json({ message: 'Parent not found' });
@@ -121,11 +143,11 @@ export const sendNewTask = async (req, res) => {
         ]);
 
         res.status(201).json({
-            status: 'success',
+            status: true,
             message: 'Task created successfully',
             data: task
         });
     } catch (error) {
-        res.status(500).json({ message: error.message || 'Internal server error' });
+        res.status(500).json({ status:false ,message: error.message  });
     }
 };

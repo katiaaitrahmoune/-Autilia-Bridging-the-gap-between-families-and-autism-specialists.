@@ -3,8 +3,7 @@ import mongoose from 'mongoose';
 const taskSchema = new mongoose.Schema({
     title: {
         type: String,
-        required: [true, 'a task must have a title'],
-        unique: true // i am not sure if the titel should be unique or not 
+        required: [true, 'a task must have a title']
     },
     description: {
         type: String,
