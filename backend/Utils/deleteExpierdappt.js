@@ -11,8 +11,6 @@ const deleteExpiredAppointments = async () => {
             { date: { $eq: now.toISOString().split("T")[0] } }, 
             { endsAt: { $lte: now.toISOString().split("T")[1].slice(0, 5) } },],}, ],});
     if (expiredAppointments.length === 0) { return;}
-    expiredAppointments.forEach((appt) => {
-    });
     const result = await Appt.deleteMany({
       _id: { $in: expiredAppointments.map((appt) => appt._id) },
     });
