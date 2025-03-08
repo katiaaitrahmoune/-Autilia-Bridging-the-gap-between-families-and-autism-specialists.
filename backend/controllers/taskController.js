@@ -18,9 +18,7 @@ export const GetParentTasks = async (req, res) => {
         }).populate("doctoreId", "name");
 
         res.status(200).json(
-            { succes: true, psychTasks, orthTasks
-
-             });
+            { succes: true, psychTasks, orthTasks});
 
     } catch (error) {
         console.error("Error fetching tasks:", error.message);
@@ -45,8 +43,7 @@ export const GetDoctorTasks = async (req, res) => {
             .select('title description state');
 
         if (!tasks.length) {
-            return res.status(404).json({ message: 'No tasks assigned by this doctor to this parent' });
-        }
+            return res.status(404).json({ message: 'No tasks assigned by this doctor to this parent' }); }
 
         res.status(200).json({
             status: true,
