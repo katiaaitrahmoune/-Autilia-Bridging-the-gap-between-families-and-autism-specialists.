@@ -47,6 +47,8 @@ export const sendappt = async (req, res) => {
     ) {
         return res.status(500).json({ error: "Invalid time format or value (HH:MM)" });
     }
+
+    if (endsAt <startsAt){ return res.status(500).json({ error: "Invalid time value start should be < then endAt " });}
   
       const formattedDate = new Date(date);
       if (isNaN(formattedDate.getTime())) {
@@ -55,7 +57,6 @@ export const sendappt = async (req, res) => {
   
        const existappt = await Appt.findOne({
             parentId: parentid,
-             doctorId:req.user.id,
              date:formattedDate,
              startsAt,
              endsAt
@@ -67,7 +68,7 @@ export const sendappt = async (req, res) => {
               .status(500)
               .json({
                 success: false,
-                message: "appt already sent to this doctor",
+                message: "appt already sent to this parent",
               });
           }
       const appt = await Appt.create({
@@ -112,23 +113,17 @@ res.status(500).json({ succes: false, error: error.message });
 
 export const getdoctorappt = async (req, res) => {
   try{
-      const parentid = req.params.parentid;
      const doctoreid = req.user.id.toString();
-  
-      if (!mongoose.isValidObjectId(parentid)) {
-                 return res.status(400).json({succes : false ,message: 'Invalid task ID' });
-             }
-     const psycoAppt = await Appt.find({ parentId: parentid, doctorId: doctoreid })
-     .populate("parentId", "name");
-  
+     const appt= await Appt.find({ doctorId: doctoreid})
+     .populate("parentId", "name city childName dateOfBirth");
   res.status(200).json(
-    { succes: true,
-      psycoAppt
+    { success: true,
+      appt
     });
   
   } catch (error) {
   console.error("Error fetching appt:", error.message);
-  res.status(500).json({ succes: false, error: error.message });
+  res.status(500).json({success: false, error: error.message });
   }};
   
 export const deleteAppt = async (req,res)=>{
@@ -144,7 +139,7 @@ export const deleteAppt = async (req,res)=>{
      if (!deletedTask ){return res.status(500).json({ error: "appt not found" });}
 
      res.status(200).json(
-      { succes: true,
+      { success: true,
         message:'appt deleted successfully'
       });
 }

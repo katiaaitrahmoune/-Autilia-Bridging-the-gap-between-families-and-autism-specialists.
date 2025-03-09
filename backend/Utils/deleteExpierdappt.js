@@ -1,6 +1,6 @@
 import Appt from "../models/apptModel.js";
 
-const deleteExpiredAppointments = async () => {
+const deleteExpiredAppt = async () => {
   try {
     const now = new Date();
     const expiredAppointments = await Appt.find({
@@ -21,5 +21,5 @@ const deleteExpiredAppointments = async () => {
   }
 };
 
-export default deleteExpiredAppointments;
+export default deleteExpiredAppt;
 
