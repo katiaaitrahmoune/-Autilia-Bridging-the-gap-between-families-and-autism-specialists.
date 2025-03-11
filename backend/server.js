@@ -7,7 +7,18 @@ import authRoute from './routes/authRoute.js'
 import invRoute from './routes/invRoute.js'
 import taskRoute from './routes/taskRoute.js'
 import apptRoute from './routes/apptRoute.js'
+import errorHandler from './controllers/errorController.js'
+import AppError from './utils/AppError.js'
 dotenv.config()
+// like console.log (x) and x does not exist
+process.on('uncaughtException', err => {
+  console.log('UNCAUGHT EXCEPTION!  Shutting down...');
+  console.log(err.name, err.message);
+  process.exit(1);
+});
+if (!process.env.NODE_ENV) {
+    process.env.NODE_ENV = 'development';
+  }
 const app = express() 
 app.use(express.json())
 app.use(cookieParser())
@@ -16,6 +27,11 @@ app.use('/' , authRoute)
 app.use('/user' , invRoute )
 app.use('/user',taskRoute)
 app.use('/user',apptRoute)
+app.all('*', (req, res, next) => {
+    next(new AppError(`Cannot find ${req.originalUrl} on this server!`, 404));
+  });
+  
+  app.use(errorHandler);
 app.listen(process.env.PORT , ()=>{
     connectDB()
 }

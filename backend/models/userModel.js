@@ -2,28 +2,28 @@ import mongoose from "mongoose";
 import validator from "validator";
 import bcrypt from "bcrypt";
 const user_schema = new mongoose.Schema({
-  name: { type: String, required: true, trim: true },
-  dateOfBirth: { type: Date, required: true }, //YYYY-MM-DD
-  phoneNumber: { type: Number, required: true, max: 999999999 },
-  address: { type: String, required: true, trim: true },
-  city: { type: String, required: true, trim: true },
+  name: { type: String, required: [true, "Name is required."], trim: true },
+  dateOfBirth: { type: Date, required: [true, "Date of birth is required."] }, //YYYY-MM-DD
+  phoneNumber: { type: Number, required: [true, "Phone number is required."], max: 999999999 },
+  address: { type: String, required: [true, "Address is required."], trim: true },
+  city: { type: String, required: [true, "City is required."], trim: true },
   profilePicture: {
     type: String,
     default:
       "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRrwcRgFA-KFW6u0wScyvZEBWMLME5WkdeCUg&s",
     trim: true,
   },
-  gender: { type: String, required: true, enum: ["male", "female"] },
+  gender: { type: String, required: [true, "Gender is required."], enum: ["male", "female"] },
   role: {
     type: String,
     enum: ["orthophoniste", "psychologue", "parent"],
     default: "parent",
   },
   email: { type: String, unique: true, validate: validator.isEmail },
-  password: { type: String, required: true, minlength: 5, select: false },
+  password: { type: String, required: [true, "Password is required."], minlength: 5, select: false },
   passwordConfirm: {
     type: String,
-    required: true,
+    required: [true, "Password confirmation is required."],
     validate: {
       validator: function (el) {
         return this.password === el;
@@ -32,55 +32,80 @@ const user_schema = new mongoose.Schema({
   },
   childName: {
     type: String,
-    required: function (el) {
-      return this.role == "parent";
-    },
+    required: [
+      function () {
+        return this.role == "parent";
+      },
+      "Child name is required for parents.",
+    ],
   },
-  test: { type: Boolean , required :  function (el) {
-    return this.role === "parent";
-  },},
+  test: {
+    type: Boolean,
+    required: [
+      function () {
+        return this.role === "parent";
+      },
+      "Test field is required for parents.",
+    ],
+  },
   autiliaTestResult: {
     type: Number,
     max: 100,
-    required: function () {
-      return (this.test === true|| this.role==="parent");
-    },
+    required: [
+      function () {
+        return this.test === true || this.role === "parent";
+      },
+      "Autilia test result is required if test is taken or for parents.",
+    ],
   },
 
   psychologueId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref :'User'
+    ref: "User",
   },
   description: {
     type: String,
-    required: function () {
-      return (this.role === "psychologue" || this.role==="orthophoniste");
-    },
+    required: [
+      function () {
+        return this.role === "psychologue" || this.role === "orthophoniste";
+      },
+      "Description is required for psychologists and orthophonists.",
+    ],
   },
   orthophonisteId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref : 'User',// we should work with reference here to populate the orthophoniste info
-    required: function () {
-      return this.role === "psychologue"
-    },
+    ref: "User",
+    required: [
+      function () {
+        return this.role === "psychologue";
+      },
+      "Orthophonist ID is required for psychologists.",
+    ],
   },
-  price :{
-    type : Number , 
-    required : function(){
-      return this.role==="psychologue"
-    }
+  price: {
+    type: Number,
+    required: [
+      function () {
+        return this.role === "psychologue";
+      },
+      "Price is required for psychologists.",
+    ],
   },
-  experience : {
-    type : Number , 
-    required : function(){
-      return (this.role==="psychologue" || this.role==="orthophoniste")
-    }
+  experience: {
+    type: Number,
+    required: [
+      function () {
+        return this.role === "psychologue" || this.role === "orthophoniste";
+      },
+      "Experience is required for psychologists and orthophonists.",
+    ],
   },
 
   passwordChangedAt: Date,
   passwordResetToken: String,
   passwordResetExpires: Date,
 });
+
 
 // virtual field for age to compute it dynamically
 user_schema.virtual("age").get(function () {
