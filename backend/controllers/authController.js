@@ -1,7 +1,7 @@
 import User from "../models/userModel.js";
 import jwt from "jsonwebtoken";
 import catchAsync from "../Utils/CatchAsync.js";
-import AppError from "../Utils/AppError.js";
+import AppError from "./../Utils/AppError.js"
 
 const sendToken = async (user, statusCode, res) => {
   const id = user._id;
