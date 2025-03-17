@@ -7,6 +7,7 @@ import authRoute from './routes/authRoute.js'
 import invRoute from './routes/invRoute.js'
 import taskRoute from './routes/taskRoute.js'
 import apptRoute from './routes/apptRoute.js'
+import articalRoute from './routes/articalRoute.js'
 import errorHandler from './controllers/errorController.js'
 import AppError from './utils/AppError.js'
 dotenv.config()
@@ -27,13 +28,12 @@ app.use('/' , authRoute)
 app.use('/user' , invRoute )
 app.use('/user',taskRoute)
 app.use('/user',apptRoute)
+app.use('/user',articalRoute)
 app.all('*', (req, res, next) => {
     next(new AppError(`Cannot find ${req.originalUrl} on this server!`, 404));
-  });
-  
+  }); 
   app.use(errorHandler);
 app.listen(process.env.PORT , ()=>{
     connectDB()
 }
 )
-
