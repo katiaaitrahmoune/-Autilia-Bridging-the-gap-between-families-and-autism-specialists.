@@ -1,9 +1,6 @@
-import User from "../models/userModel.js";
+import  User from "../models/userModel.js";
 import jwt from "jsonwebtoken";
-import catchAsync from "../Utils/CatchAsync.js";
-import AppError from "./../Utils/AppError.js"
-
-const sendToken = async (user, statusCode, res) => {
+const sendTokenParent = async (user, statusCode, res) => {
   const id = user._id;
   const token = await jwt.sign({ id }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES,
@@ -11,41 +8,77 @@ const sendToken = async (user, statusCode, res) => {
   const cookieOptions = {
     httpOnly: true,
     secure: true,
+    sameSite: "None", 
   };
   res
-    .cookie("token", token, cookieOptions)
+    .cookie("tokenParent", token, cookieOptions)
     .status(statusCode)
-    .json({ success: true, userLoggedIn: user });
+    .json({ succes: true, userloggedin : user });
 };
+const sendTokenDoctor = async (user, statusCode, res) => {
+  const id = user._id;
+  const token = await jwt.sign({ id }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES,
+  });
+  const cookieOptions = {
+    httpOnly: true,
+    secure: true,
+    sameSite: "None", 
+  };
+  res
+    .cookie("tokenDoctor", token, cookieOptions)
+    .status(statusCode)
+    .json({ succes: true, userloggedin : user });
+};
+export const signup = async (req, res) => {
+  try {
+  const newUser= new User(req.body)
 
-export const signup = catchAsync(async (req, res, next) => {
-  const newUser = new User(req.body);
-  await newUser.save();
-  res.status(200).json({ success: true, newUser });
-});
+    await newUser.save();
+    res.status(200).json({ succes: true, newuser: newUser });
+  } catch (error) {
+    console.log(error.message);
+    res.status(500).json({ succes: false, error: error.message });
+  }
+};
+export const doctorLogin = async (req, res) => {
+  try {
+    const { email, password } = req.body;
 
-export const doctorLogin = catchAsync(async (req, res, next) => {
+    if (!email || !password) {
+     return res
+        .status(500)
+        .json({ succes: false, error: "please provide email and password" });
+    }
+const user = await User.findOne({email , role:{ $in :["orthophoniste" , "psychologue"]}}).select("+password")
+    if (!user || !(await user.correctPassword(password, user.password))) {
+      return res
+        .status(400)
+        .json({ succes: false, error: "incorrect informations" });
+    }
+
+sendTokenDoctor(user, 200, res);
+}catch(error){
+  console.log(error.messsage)
+  res.status(500).json({succes : false , error : error.message})
+}};
+
+export const parentLogin =  async(req, res) => {
+  try{
   const { email, password } = req.body;
-  if (!email || !password) {
-    return next(new AppError("Please provide email and password", 400));
-  }
-  const user = await User.findOne({ email, role: { $in: ["orthophoniste", "psychologue"] } }).select("+password");
-  if (!user || !(await user.correctPassword(password, user.password))) {
-    return next(new AppError("Incorrect information", 400));
-  }
-  sendToken(user, 200, res);
-});
 
-export const parentLogin = catchAsync(async (req, res, next) => {
-  const { email, password } = req.body;
   if (!email || !password) {
-    return next(new AppError("Please provide your email and password", 400));
+    return res.status(500).json({succes : false , error : "please provide your email and password"})
   }
+
   const user = await User.findOne({ email, role: "parent" }).select("+password");
+
   if (!user || !(await user.correctPassword(password, user.password))) {
-    return next(new AppError("Incorrect information", 400));
+    return res.status(500).json({succes : false , error : "incorrect informations"})
   }
-  sendToken(user, 200, res);
-});
-
-
+  // Send token in cookie
+  sendTokenParent(user, 200, res);
+}catch(error){
+  console.log(error.message)
+  res.status(500).json({succes : false , error : error.message})
+}};
