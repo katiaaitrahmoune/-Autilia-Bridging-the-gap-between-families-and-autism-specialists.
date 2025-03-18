@@ -51,7 +51,12 @@ const ArticlesSchema = new mongoose.Schema({
     articleTextFile: {
         type: String,
         default: "",
-    }
+    },
+    doctoreId: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'User',
+                required: [true,'invitation must have a psychologueId']
+            }
 });
 
 export const Artical = mongoose.model("Artical", ArticlesSchema );

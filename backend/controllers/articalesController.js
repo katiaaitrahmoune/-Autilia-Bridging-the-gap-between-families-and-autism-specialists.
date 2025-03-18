@@ -65,7 +65,8 @@ export const uploadArticle = [
             PdfFile: `/${pdfFilePath}`,
             doctorname: req.user.name,
             articleTextFile:extractedText ,
-            profilePicture:req.user.profilePicture
+            profilePicture:req.user.profilePicture,
+            doctoreId: req.user.id
         });
 
         res.status(201).json({
@@ -78,7 +79,8 @@ export const uploadArticle = [
 
 
 export const getAllArticls = catchAsync(async (req, res, next) => {
-    const allArticles = await Artical.find().select('title doctorname readingTime category articleSummary profilePicture  createdAt ');
+    const allArticles = await Artical.find()
+    .select('title doctorname readingTime category articleSummary profilePicture  createdAt ');
 
     if (!allArticles.length) {
         return next(new AppError("No articles found!", 404));
@@ -99,7 +101,8 @@ export const getArticl = catchAsync(async (req, res, next) => {
         return next(new AppError('Invalid parent ID', 400));
     }
 
-    const artical = await Artical.findById(articalid).select('title authorsName  doctorname profilePicture  createdAt articleTextFile articlePhotos');
+    const artical = await Artical.findById(articalid)
+    .select('title authorsName  doctorname profilePicture  createdAt articleTextFile articlePhotos');
 
     if (!artical) {
         return next(new AppError("No articles found!", 404));
@@ -112,3 +115,66 @@ export const getArticl = catchAsync(async (req, res, next) => {
 });
 
 
+export const parentfilter = catchAsync(async (req, res, next) => {
+    const filterType = req.params.filterType;
+    
+    if (!filterType) {
+        return next(new AppError('Please provide a filter type', 400));
+    }
+
+    let query = {};
+
+    if (filterType === 'Autism-therapy') {
+        query.category = 'Autism Therapy';
+    } else if (filterType === 'Speech-Development') {
+        query.category = 'Speech Development';
+    } else if (filterType === 'Parenting-Tips') {
+        query.category = 'Parenting Tips';
+    } else if (filterType === 'Other') {
+        query.category = 'Other';
+    } else {
+        return next(new AppError('Invalid filter type', 400));
+    }
+
+    const articles = await Artical.find(query);
+
+    if (!articles.length) {
+        return next(new AppError('No articles found', 404));
+    }
+
+    res.status(200).json({
+        success: true,
+        data: articles
+    });
+});
+
+
+export const doctorefilter = catchAsync(async (req, res, next) => {
+    const filterType = req.params.filterType;
+    const doctorename = req.user.name
+
+    if (!filterType) {
+        return next(new AppError('Please provide a filter type', 400));
+    }
+
+    let query = {};
+
+    if (filterType === 'my-articals') {
+        query.doctorname = doctorename ;
+    } else if (filterType === 'Other’s-articals') {
+        query.doctorname = {$ne : doctorename };
+    }else {
+        return next(new AppError('Invalid filter type', 400));
+    }
+
+    const articles = await Artical.find(query);
+
+    if (!articles.length) {
+        return next(new AppError('No articles found', 404));
+    }
+
+    res.status(200).json({
+        success: true,
+        data: articles
+    });
+});
