@@ -50,7 +50,7 @@ export const uploadArticle = [
             ? req.files["articlePhotos"].map(file => `/uploads/${file.filename}`)
             : [];
 
-        const pdfData = fs.readFileSync(pdfFilePath);
+        const pdfData = await fs.promises.readFile(pdfFilePath);
         const parsedPdf = await pdfParse(pdfData);
         const extractedText = parsedPdf.text; 
 
@@ -62,7 +62,6 @@ export const uploadArticle = [
             referenceLink: req.body.referenceLink,
             articleSummary: req.body.articleSummary,
             articlePhotos: photoUrls,
-            PdfFile: `/${pdfFilePath}`,
             doctorname: req.user.name,
             articleTextFile:extractedText ,
             profilePicture:req.user.profilePicture,

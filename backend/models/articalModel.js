@@ -44,19 +44,10 @@ const ArticlesSchema = new mongoose.Schema({
         type: [String], 
         default: [],
     },
-    PdfFile: {
-        type: String,
-        required: [true, "An article must have a PDF file"],
-    },
     articleTextFile: {
         type: String,
         default: "",
-    },
-    doctoreId: {
-                type: mongoose.Schema.Types.ObjectId,
-                ref: 'User',
-                required: [true,'invitation must have a psychologueId']
-            }
+    }
 });
 
 export const Artical = mongoose.model("Artical", ArticlesSchema );
