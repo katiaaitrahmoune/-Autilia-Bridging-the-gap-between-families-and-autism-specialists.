@@ -70,7 +70,8 @@ export const acceptInvitation = catchAsync(async (req, res, next) => {
 });
 
 export const getDoctors = catchAsync(async (req, res) => {
-    const doctors = await User.find({ role: "psychologue" }).select("name city price experience profilePicture orthophonisteId").lean();
+    const doctors = await User.find({ role: "psychologue" })
+    .select("name city address price email phoneNumber profilePicture orthophonisteId").lean();
     res.status(200).json({ success: true, doctors });
 });
 
@@ -79,8 +80,8 @@ export const getDoctorsDetails = catchAsync(async (req, res, next) => {
     if (!mongoose.isValidObjectId(psychologueId)) {
         return next(new AppError("Invalid psychologist ID", 400));
     }
-    const doctor = await User.findById(psychologueId, "description name orthophonisteId role")
-        .populate("orthophonisteId", "name description experience profilePicture")
+    const doctor = await User.findById(psychologueId, " name orthophonisteId description profilePicture experience role ")
+        .populate("orthophonisteId", "name  experience description profilePicture")
         .lean();
     if (!doctor || doctor.role !== "psychologue") {
         return next(new AppError("Doctor not found", 404));
