@@ -31,7 +31,8 @@ const ArticlesSchema = new mongoose.Schema({
     articleSummary: {
         type: String,
         required: [true, "An article must have a summary"],
-        maxlength: [500, "Summary should be less than 500 characters"], 
+        maxlength: [130, "Summary should be less than 130 characters"], 
+        minlength:[98, "description should be more than 98 characters"]
     },
     createdAt : {
         type: Date,

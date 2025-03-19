@@ -71,6 +71,8 @@ const user_schema = new mongoose.Schema({
       },
       "Description is required for psychologists and orthophonists.",
     ],
+    maxlength: [180, "description should be less than 180 characters"], 
+    minlength:[160, "description should be more than 160 characters"]
   },
   orthophonisteId: {
     type: mongoose.Schema.Types.ObjectId,
