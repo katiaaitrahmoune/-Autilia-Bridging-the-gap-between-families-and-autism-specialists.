@@ -75,7 +75,7 @@ export const getDoctors = catchAsync(async (req, res) => {
 });
 
 export const getDoctorsDetails = catchAsync(async (req, res, next) => {
-    const { psychologueId } = req.body;
+    const  psychologueId  = req.params.psychologueId;
     if (!mongoose.isValidObjectId(psychologueId)) {
         return next(new AppError("Invalid psychologist ID", 400));
     }
