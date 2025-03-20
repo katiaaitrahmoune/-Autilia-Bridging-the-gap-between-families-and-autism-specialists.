@@ -19,7 +19,7 @@ const user_schema = new mongoose.Schema({
     enum: ["orthophoniste", "psychologue", "parent"],
     default: "parent",
   },
-  email: { type: String, unique: true, validate: validator.isEmail },
+  email: { type: String, unique: true, validate: validator.isEmail, required: [true, "Email is required."] },
   password: { type: String, required: [true, "Password is required."], minlength: 5, select: false },
   passwordConfirm: {
     type: String,
