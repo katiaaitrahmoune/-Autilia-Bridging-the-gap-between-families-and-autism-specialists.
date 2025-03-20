@@ -11,7 +11,7 @@ const user_schema = new mongoose.Schema({
     type: String,
     default:
       "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRrwcRgFA-KFW6u0wScyvZEBWMLME5WkdeCUg&s",
-    trim: true,
+       trim: true,
   },
   gender: { type: String, required: [true, "Gender is required."], enum: ["male", "female"] },
   role: {
