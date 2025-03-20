@@ -35,7 +35,10 @@ export const signup = async (req, res) => {
   const newUser= new User(req.body)
 
     await newUser.save();
-    res.status(200).json({ succes: true, newuser: newUser });
+
+    if (req.body.role === "parent") { sendTokenParent(newUser, 200, res);}
+    else {res.status(200).json({ succes: true, newuser: newUser });}
+
   } catch (error) {
     console.log(error.message);
     res.status(500).json({ succes: false, error: error.message });
