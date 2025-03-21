@@ -71,7 +71,7 @@ export const acceptInvitation = catchAsync(async (req, res, next) => {
 
 export const getDoctors = catchAsync(async (req, res) => {
     const doctors = await User.find({ role: "psychologue" })
-    .select("name city address price email phoneNumber profilePicture orthophonisteId").lean();
+    .select("name city address price email experience phoneNumber profilePicture orthophonisteId").lean();
     res.status(200).json({ success: true, doctors });
 });
 
