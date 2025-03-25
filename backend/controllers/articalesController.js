@@ -85,6 +85,7 @@ export const getAllArticls = catchAsync(async (req, res, next) => {
     if (!allArticles.length) {
         return next(new AppError("No articles found!", 404));
     }
+const articalODtheday = 
 
     res.status(200).json({
         success: true,
@@ -178,3 +179,21 @@ export const doctorefilter = catchAsync(async (req, res, next) => {
         data: articles
     });
 });
+
+export const todayArtical = catchAsync(async (req,res,next)=>{
+
+    const allArticles = await Artical.find().select('title _id'); 
+
+    if (allArticles.length === 0) {
+      return res.status(404).json({ message: "No articles found" });
+    }
+    
+    const randomIndex = Math.floor(Math.random() * allArticles.length);
+    const randomArticle = allArticles[randomIndex];
+    
+    res.status(200).json({
+        success: true,
+        data: randomArticle 
+    });
+})
+
