@@ -29,6 +29,7 @@ app.use('/user' , invRoute )
 app.use('/user',taskRoute)
 app.use('/user',apptRoute)
 app.use('/user',articalRoute)
+app.use('/uploads', express.static('uploads'));
 app.all('*', (req, res, next) => {
     next(new AppError(`Cannot find ${req.originalUrl} on this server!`, 404));
   }); 

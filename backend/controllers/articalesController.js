@@ -46,9 +46,10 @@ export const uploadArticle = [
         }
 
         const pdfFilePath = `uploads/${req.files["PdfFile"][0].filename}`;
+        const backendUrl = `${req.protocol}://${req.get("host")}`; // Example: http://localhost:5000
         const photoUrls = req.files["articlePhotos"] 
-            ? req.files["articlePhotos"].map(file => `/uploads/${file.filename}`)
-            : [];
+    ? req.files["articlePhotos"].map(file => `${backendUrl}/uploads/${file.filename}`)
+    : [];
 
         const pdfData = await fs.promises.readFile(pdfFilePath);
         const parsedPdf = await pdfParse(pdfData);
