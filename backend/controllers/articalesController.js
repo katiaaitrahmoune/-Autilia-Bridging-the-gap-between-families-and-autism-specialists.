@@ -46,7 +46,7 @@ export const uploadArticle = [
         }
 
         const pdfFilePath = `uploads/${req.files["PdfFile"][0].filename}`;
-        const backendUrl = `${req.protocol}://${req.get("host")}`; // Example: http://localhost:5000
+         const backendUrl = "http://localhost:3000";; 
         const photoUrls = req.files["articlePhotos"] 
     ? req.files["articlePhotos"].map(file => `${backendUrl}/uploads/${file.filename}`)
     : [];
@@ -68,7 +68,7 @@ export const uploadArticle = [
             profilePicture:req.user.profilePicture,
             doctoreId: req.user.id
         });
-
+        console.log("Sent article data:", article);
         res.status(201).json({
             success: true,
             message: "File uploaded and parsed successfully",
