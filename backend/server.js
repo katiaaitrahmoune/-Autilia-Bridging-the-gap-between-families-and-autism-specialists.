@@ -23,7 +23,7 @@ if (!process.env.NODE_ENV) {
 const app = express() 
 app.use(express.json())
 app.use(cookieParser())
-app.use(cors({ credentials: true,origin: ["http://localhsot:5175", "http://localhost:5173"], }));
+app.use(cors({ credentials: true,origin: ["http://localhsot:5175", "http://localhost:5173",  "http://localhost:5174"] }));
 app.use('/' , authRoute)
 app.use('/user' , invRoute )
 app.use('/user',taskRoute)

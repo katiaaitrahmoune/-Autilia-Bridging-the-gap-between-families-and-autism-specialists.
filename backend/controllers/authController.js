@@ -33,7 +33,6 @@ const sendTokenDoctor = async (user, statusCode, res) => {
 export const signup = async (req, res) => {
   try {
   const newUser= new User(req.body)
-
     await newUser.save();
 
     if (req.body.role === "parent") { sendTokenParent(newUser, 200, res);}
@@ -85,3 +84,6 @@ export const parentLogin =  async(req, res) => {
   console.log(error.message)
   res.status(500).json({succes : false , error : error.message})
 }};
+
+
+

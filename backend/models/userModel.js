@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import validator from "validator";
 import bcrypt from "bcrypt";
+import crypto from "crypto"
 const user_schema = new mongoose.Schema({
   name: { type: String, required: [true, "Name is required."], trim: true },
   dateOfBirth: { type: Date, required: [true, "Date of birth is required."] }, //YYYY-MM-DD
@@ -103,9 +104,9 @@ const user_schema = new mongoose.Schema({
     ],
   },
 
-  passwordChangedAt: Date,
-  passwordResetToken: String,
-  passwordResetExpires: Date,
+  passwordChangedAt: { type: Date },
+  passwordResetToken: { type: String }, 
+  passwordResetExpires: { type: Date }, 
 });
 
 
@@ -153,6 +154,15 @@ user_schema.methods.changedPasswordAfter = function (jwtTimestamp) {
     return jwtTimestamp < changedTimestamp; // Returns true if password was changed after JWT was issued
   }
   return false;
+};
+
+user_schema.methods.createPasswordResetToken = function () {
+  const resetToken = crypto.randomBytes(32).toString('hex');
+
+  this.passwordResetToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+  this.passwordResetExpires = Date.now() + 10 * 60 * 1000; 
+
+  return resetToken;
 };
 const User = new mongoose.model("User", user_schema);
 export default User;
