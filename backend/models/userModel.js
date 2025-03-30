@@ -166,3 +166,4 @@ user_schema.methods.createPasswordResetToken = function () {
 };
 const User = new mongoose.model("User", user_schema);
 export default User;
+

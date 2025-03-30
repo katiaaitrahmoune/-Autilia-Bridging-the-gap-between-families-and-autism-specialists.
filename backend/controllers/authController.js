@@ -84,6 +84,3 @@ export const parentLogin =  async(req, res) => {
   console.log(error.message)
   res.status(500).json({succes : false , error : error.message})
 }};
-
-
-
