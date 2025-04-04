@@ -31,42 +31,63 @@ export const getChatDoctor = async (req, res) => {
     }
 };
 
-export const getDoctors  =async(req , res)=>{
-    try{
+export const getDoctors = async (req, res) => {
+    try {
         const parent = req.user;
         let psychChat;
         let orthChat;
+        
         [psychChat, orthChat] = await Promise.all([
             Chat.findOne({ users: { $all: [parent._id, parent.psychologueId] } }).populate({
                 path: "users",
-                select: "name",
+                select: "name profilePicture",
                 match: { _id: parent.psychologueId }
             }).lean(),
             Chat.findOne({ users: { $all: [parent._id, parent.orthophonisteId] } }).populate({
                 path: "users",
-                select: " name",
+                select: "name profilePicture",
                 match: { _id: parent.orthophonisteId }
             }).lean()
         ]);
 
-        if (psychChat && psychChat.users) {
-            psychChat.users = psychChat.users.filter(user => user._id.toString() !== parent._id.toString());
-            psychChat = { _id: psychChat._id, name: psychChat.users[0].name };
+        // Process psychologist data
+        if (psychChat && psychChat.users && psychChat.users.length > 0) {
+            const psychUser = psychChat.users.find(user => user._id.toString() !== parent._id.toString());
+            psychChat = { 
+                _id: psychChat._id, 
+                name: psychUser.name, 
+                profilePicture: psychUser.profilePicture 
+            };
         } else {
-            psychChat = await User.findById(parent.psychologueId).select("name _id").lean();
+            const psychDoc = await User.findById(parent.psychologueId).select("name _id profilePicture").lean();
+            psychChat = { 
+                _id: psychDoc._id, 
+                name: psychDoc.name, 
+                profilePicture: psychDoc.profilePicture 
+            };
         }
         
-        if (orthChat && orthChat.users) {
-            orthChat.users = orthChat.users.filter(user => user._id.toString() !== parent._id.toString());
-            orthChat = { _id: orthChat._id, name: orthChat.users[0].name };
+        // Process orthophonist data
+        if (orthChat && orthChat.users && orthChat.users.length > 0) {
+            const orthUser = orthChat.users.find(user => user._id.toString() !== parent._id.toString());
+            orthChat = { 
+                _id: orthChat._id, 
+                name: orthUser.name, 
+                profilePicture: orthUser.profilePicture 
+            };
         } else {
-            orthChat = await User.findById(parent.orthophonisteId).select("name _id").lean();
+            const orthDoc = await User.findById(parent.orthophonisteId).select("name _id profilePicture").lean();
+            orthChat = { 
+                _id: orthDoc._id, 
+                name: orthDoc.name, 
+                profilePicture: orthDoc.profilePicture 
+            };
         }
 
-        res.status(200).json({success : true , psychChat , orthChat});
-    } catch(error){
+        res.status(200).json({ success: true, psychChat, orthChat });
+    } catch (error) {
         console.log(error.message);
-        res.status(500).json({success : false , error : error.message});
+        res.status(500).json({ success: false, error: error.message });
     }
 };
 
