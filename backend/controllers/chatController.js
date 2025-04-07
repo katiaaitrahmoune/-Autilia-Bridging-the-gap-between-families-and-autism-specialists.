@@ -125,7 +125,7 @@ const getChatByUserId = async(userLoggedIn,otherUser)=>{
         let chat = await Chat.findOne({users : {$all :[userLoggedIn , otherUser]}});
         if(!chat){
             chat = new Chat({
-                users : [userLoggedIn , otherUser]
+                users : [  otherUser , userLoggedIn]
             });
             await chat.save();
         }
