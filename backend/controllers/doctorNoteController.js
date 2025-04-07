@@ -32,7 +32,7 @@ export const getNotes = catchAsync(async(req, res, next)=>{
     if(!mongoose.isValidObjectId(parentId) ||!mongoose.isValidObjectId(doctorId)){
         return next(new AppError("invalid parent id" , 400))
     }
-    const doctorNotes = await doctorNote.find({parentId , doctorId})
+    const doctorNotes = await doctorNote.find({parentId , doctorId}).sort({date:-1})
     res.status(200).json({success : true , doctorNotes})
     
 })
