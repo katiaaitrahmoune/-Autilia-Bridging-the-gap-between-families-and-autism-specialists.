@@ -1,5 +1,12 @@
 import  User from "../models/userModel.js";
 import jwt from "jsonwebtoken";
+import catchAsync from "../Utils/CatchAsync.js";
+import AppError from "../Utils/AppError.js";
+import crypto from "crypto"
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import sendEmail from './../Utils/email.js'
 const sendTokenParent = async (user, statusCode, res) => {
   const id = user._id;
   const token = await jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -84,3 +91,60 @@ export const parentLogin =  async(req, res) => {
   console.log(error.message)
   res.status(500).json({succes : false , error : error.message})
 }};
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+export const forgotPassword = catchAsync(async (req, res, next) => {
+  const user = await User.findOne({ email: req.body.email });
+  if (!user) {
+    return next(new AppError("There is no user with that email address", 404));
+  }
+  const resetToken = user.createPasswordResetToken();
+  await user.save({ validateBeforeSave: false });
+  const resetURL = `${req.protocol}://${req.get("host")}/users/resetPassword/${resetToken}`;
+  const templatePath = path.join(__dirname, "..", "utils", "passwordResetEmail.html");
+  let emailTemplate = fs.readFileSync(templatePath, "utf8");
+  emailTemplate = emailTemplate.replace("{{resetURL}}", resetURL);
+
+  try {
+    await sendEmail(user.email, "Password Reset", "Please reset your password.", emailTemplate);
+    res.status(200).json({
+      status: "success",
+      message: "Token sent to email!",
+    });
+  } catch (err) {
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+    await user.save({ validateBeforeSave: false });
+
+    return next(new AppError("There was an error sending the email, please try again later!", 500));
+  }
+});
+
+
+export const resetPassword = catchAsync(async (req, res, next) => {
+  const hashedToken = crypto
+    .createHash('sha256')
+    .update(req.params.token)
+    .digest('hex');
+
+  const user = await User.findOne({
+    passwordResetToken: req.params.token,
+    passwordResetExpires: { $gt: Date.now() }
+  });
+
+  if (!user) {
+    return next(new AppError('Token expired or invalid', 400));
+  }
+
+  user.password = req.body.password;
+  user.passwordConfirm= req.body.passwordConfirm;
+  user.passwordResetToken = undefined;
+  user.passwordResetExpires = undefined;
+  await user.save();
+
+  if( user.role === "parent" ){
+  sendTokenParent(user, 200, res);}
+  else {sendTokenDoctor(user, 200, res)}
+});
