@@ -36,14 +36,14 @@ export const getNotes = catchAsync(async(req, res, next)=>{
     res.status(200).json({success : true , doctorNotes})
     
 })
-export const deleteNote = catchAsync(async(req , res , next)=>{
+// export const deleteNote = catchAsync(async(req , res , next)=>{
     
-        const noteId = req.params.noteId
-        if(!mongoose.isValidObjectId(noteId)){
-            return next(new AppError("invalid note id" , 400))
-        }
-        await doctorNote.findByIdAndDelete(noteId)
-        res.status(200).json({success : true , message : "note deleted succesfully"})
+//         const noteId = req.params.noteId
+//         if(!mongoose.isValidObjectId(noteId)){
+//             return next(new AppError("invalid note id" , 400))
+//         }
+//         await doctorNote.findByIdAndDelete(noteId)
+//         res.status(200).json({success : true , message : "note deleted succesfully"})
    
-})
+// })
 

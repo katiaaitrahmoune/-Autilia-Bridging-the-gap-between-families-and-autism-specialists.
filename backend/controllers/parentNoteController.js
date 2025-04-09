@@ -31,3 +31,22 @@ export const deleteNote = catchAsync(async(req , res , next)=>{
         res.status(200).json({success : true , message : "note deleted succesfully"})
    
 })
+export const updateNote = catchAsync(async(req, res, next)=>{
+    const noteId = req.params.noteId
+    if (!mongoose.isValidObjectId(noteId)) {
+        return next(new AppError("Invalid note ID", 400));
+    }
+    const {content} = req.body
+    if (typeof content !== "string" || content.trim() === "") {
+        return next(new AppError("Note content is required and cannot be empty", 400));
+    }
+    const updatedNote = await parentNote.findByIdAndUpdate(
+        noteId,
+        { content},
+        { new: true, runValidators: true }
+    );
+    if (!updatedNote) {
+        return next(new AppError("Note not found", 404));
+    }
+    res.status(200).json({ success: true, updatedNote });
+})
