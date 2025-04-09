@@ -3,7 +3,12 @@ import Invitation from "../models/invitationModel.js";
 import mongoose from "mongoose";
 import catchAsync from "../Utils/CatchAsync.js";
 import AppError from "../Utils/AppError.js";
-
+import sendEmail from './../Utils/email.js';
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 export const sendInvitation = catchAsync(async (req, res, next) => {
     const parent = req.user;
     if (!parent) return next(new AppError("Invalid user", 401));
@@ -65,8 +70,20 @@ export const acceptInvitation = catchAsync(async (req, res, next) => {
         orthophonisteId: req.user.orthophonisteId,
     });
     await Invitation.deleteMany({ parentId: invitation.parentId });
-
-    res.status(200).json({ success: true, message: "Invitation accepted" });
+    const templatePath = path.join(__dirname, "..", "utils", "invEmail.html");
+    let emailTemplate = fs.readFileSync(templatePath, "utf8");
+    const parent = await User.findById(invitation.parentId).select("email");
+    if (!parent) {
+        return next(new AppError('Parent not found', 404));
+    }
+   try {
+    await sendEmail(parent.email, "Invitation accepted! ", "", emailTemplate);
+       res.status(200).json({
+          success: true, message: "Invitation accepted and an email are sent to the parent"
+       });
+     } catch (err) {
+       return next(new AppError("There was an error sending the email, please try again later!", 500));
+     }
 });
 
 export const getDoctors = catchAsync(async (req, res) => {

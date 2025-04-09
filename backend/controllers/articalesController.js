@@ -103,7 +103,7 @@ export const getArticl = catchAsync(async (req, res, next) => {
     }
 
     const artical = await Artical.findById(articalid)
-    .select('title authorsName  doctorname profilePicture  createdAt articleTextFile articlePhotos');
+    .select('title authorsName  doctorname profilePicture  createdAt articleTextFile articlePhotos ');
 
     if (!artical) {
         return next(new AppError("No articles found!", 404));

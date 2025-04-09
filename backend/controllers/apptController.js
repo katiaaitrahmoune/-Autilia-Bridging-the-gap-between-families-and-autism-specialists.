@@ -3,7 +3,12 @@ import User from './../models/userModel.js';
 import mongoose from 'mongoose';
 import catchAsync from './../Utils/CatchAsync.js';
 import AppError from './../Utils/AppError.js';
-
+import sendEmail from './../Utils/email.js';
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 export const sendappt = catchAsync(async (req, res, next) => {
     const { date, startsAt, endsAt } = req.body;
     const parentid = req.params.parentid;
@@ -12,7 +17,7 @@ export const sendappt = catchAsync(async (req, res, next) => {
         return next(new AppError('Invalid parent ID', 400));
     }
 
-    const parent = await User.findById(parentid).select("psychologueId orthophonisteId");
+    const parent = await User.findById(parentid).select("psychologueId orthophonisteId email");
     if (!parent) {
         return next(new AppError('Parent not found', 404));
     }
@@ -64,12 +69,20 @@ export const sendappt = catchAsync(async (req, res, next) => {
         startsAt,
         endsAt,
     });
-
-    res.status(201).json({
-        success: true,
-        message: 'Appointment sent successfully',
-        data: appt,
-    });
+    const templatePath = path.join(__dirname, "..", "utils", "newAppt.html");
+     let emailTemplate = fs.readFileSync(templatePath, "utf8");
+       
+    try {
+        await sendEmail(parent.email, "new Appointment added", "check your new  Appointment", emailTemplate);
+        res.status(200).json({
+            success: true,
+            message: 'Appointment sent successfully and an email are sent to the parent ',
+            data: appt
+        });
+      } catch (err) {
+        return next(new AppError("There was an error sending the email, please try again later!", 500));
+      }
+  
 });
 
 export const getparentappt = catchAsync(async (req, res, next) => {
@@ -107,14 +120,24 @@ export const deleteAppt = catchAsync(async (req, res, next) => {
     }
 
     const doctoreid = req.user.id.toString();
-    const deletedTask = await Appt.findOneAndDelete({ _id: apptid, doctorId: doctoreid });
+    const deletedTask = await Appt.findOneAndDelete({ _id: apptid, doctorId: doctoreid }).select('parentId');
 
     if (!deletedTask) {
         return next(new AppError('Appointment not found', 404));
     }
-
-    res.status(200).json({
-        success: true,
-        message: 'Appointment deleted successfully'
+    const parent = await User.findById(deletedTask.parentId).select("email");
+    if (!parent) {
+        return next(new AppError('Parent not found', 404));
+    }
+    const templatePath = path.join(__dirname, "..", "utils", "cancelAppt.html");
+     let emailTemplate = fs.readFileSync(templatePath, "utf8");
+    try {
+        await sendEmail(parent.email, "your Appointment are canceled", "your Appointment are canceled", emailTemplate);
+        res.status(200).json({
+          success: true,
+        message: 'Appointment deleted successfully, and an email are sent to the parent'
+        });
+      } catch (err) {   
+        return next(new AppError("There was an error sending the email, please try again later!", 500));
+      }
     });
-});

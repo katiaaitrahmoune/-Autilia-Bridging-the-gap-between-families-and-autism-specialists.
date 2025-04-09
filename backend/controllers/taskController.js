@@ -3,7 +3,12 @@ import Task from './../models/taskModel.js';
 import User from './../models/userModel.js';
 import catchAsync from './../Utils/CatchAsync.js';
 import AppError from './../Utils/AppError.js';
-
+import sendEmail from './../Utils/email.js'
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 export const GetParentTasks = catchAsync(async (req, res, next) => {
     const parent = req.user;
     const parentid = parent._id.toString();
@@ -82,7 +87,7 @@ export const sendNewTask = catchAsync(async (req, res, next) => {
         return next(new AppError('Invalid parent ID', 400));
     }
 
-    const parent = await User.findById(parentid).select('psychologueId orthophonisteId');
+    const parent = await User.findById(parentid).select('psychologueId orthophonisteId email');
     
     if (!parent) {
         return next(new AppError('Parent not found', 404));
@@ -104,6 +109,18 @@ export const sendNewTask = catchAsync(async (req, res, next) => {
         { path: 'doctoreId', select: 'name' },  
         { path: 'parentId', select: 'name' }   
     ]);
+    const templatePath = path.join(__dirname, "..", "utils", "newTask.html");
+ let emailTemplate = fs.readFileSync(templatePath, "utf8");
+   
+    try {
+        await sendEmail(parent.email, "new task added to you", "check your new task", emailTemplate);
+        res.status(200).json({
+          succes: true, message: 'Task created successfully and an email are sent to the parent', data: task
+        });
+      } catch (err) {
+       
+    
+        return next(new AppError("There was an error sending the email, please try again later!", 500));
+      }
 
-    res.status(201).json({ succes: true, message: 'Task created successfully', data: task });
 });
