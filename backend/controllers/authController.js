@@ -102,7 +102,7 @@ export const forgotPassword = catchAsync(async (req, res, next) => {
   }
   const resetToken = user.createPasswordResetToken();
   await user.save({ validateBeforeSave: false });
-  const resetURL = `${req.protocol}://${req.get("host")}/users/resetPassword/${resetToken}`;
+  const resetURL = `http://localhost:5173/resetPassword/${resetToken}`;
   const templatePath = path.join(__dirname, "..", "utils", "passwordResetEmail.html");
   let emailTemplate = fs.readFileSync(templatePath, "utf8");
   emailTemplate = emailTemplate.replace("{{resetURL}}", resetURL);
@@ -130,7 +130,7 @@ export const resetPassword = catchAsync(async (req, res, next) => {
     .digest('hex');
 
   const user = await User.findOne({
-    passwordResetToken: req.params.token,
+    passwordResetToken: hashedToken,
     passwordResetExpires: { $gt: Date.now() }
   });
 
