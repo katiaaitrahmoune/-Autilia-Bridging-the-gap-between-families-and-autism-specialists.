@@ -2,7 +2,7 @@ import mongoose from 'mongoose'
 const parentNoteSchema = new mongoose.Schema({
     content :{
         type : String ,
-        required:[true , "Note must have a  content"] 
+       default:"",
     },
     parentId:{
         type : mongoose.Schema.Types.ObjectId,

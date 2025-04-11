@@ -10,10 +10,7 @@ export const writeNote = catchAsync(async(req, res , next)=>{
     const parentId = req.params.parentId
     console.log(parentId)
     const doctorId = req.user._id.toString()
-    console.log(doctorId)
- //   ! await User.findOne({ _id:parentId , psychologueId : req.user._id.toString()})  cette condition est a revoir ( verifier si le parent est en relation avec ce medecin)
- 
-    if(!mongoose.isValidObjectId(parentId) ||!mongoose.isValidObjectId(parentId) ){
+    if(!mongoose.isValidObjectId(parentId) ){
        return next(new AppError("invalid parent id" , 400))
     }
         const newNote = await doctorNote.create({
@@ -36,14 +33,5 @@ export const getNotes = catchAsync(async(req, res, next)=>{
     res.status(200).json({success : true , doctorNotes})
     
 })
-// export const deleteNote = catchAsync(async(req , res , next)=>{
-    
-//         const noteId = req.params.noteId
-//         if(!mongoose.isValidObjectId(noteId)){
-//             return next(new AppError("invalid note id" , 400))
-//         }
-//         await doctorNote.findByIdAndDelete(noteId)
-//         res.status(200).json({success : true , message : "note deleted succesfully"})
-   
-// })
+
 
