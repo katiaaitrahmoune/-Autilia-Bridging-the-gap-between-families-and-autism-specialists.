@@ -11,6 +11,8 @@ import taskRoute from './routes/taskRoute.js'
 import apptRoute from './routes/apptRoute.js'
 import articalRoute from './routes/articalRoute.js'
 import chatRoute from './routes/chatRoute.js'
+import doctorNote from './routes/doctorNoteRoute.js'
+import parentNote from './routes/parentNoteRoute.js'
 import errorHandler from './controllers/errorController.js'
 import AppError from './utils/AppError.js'
 dotenv.config()
@@ -41,6 +43,8 @@ app.use('/user',taskRoute)
 app.use('/user',apptRoute)
 app.use('/user',articalRoute)
 app.use('/user',chatRoute)
+app.use('/doctor' , doctorNote)
+app.use('/parent' , parentNote)
 app.use('/uploads', express.static('uploads'));
 app.all('*', (req, res, next) => {
     next(new AppError(`Cannot find ${req.originalUrl} on this server!`, 404));
