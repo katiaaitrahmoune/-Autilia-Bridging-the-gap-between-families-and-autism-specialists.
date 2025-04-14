@@ -15,6 +15,7 @@ import doctorNote from './routes/doctorNoteRoute.js'
 import parentNote from './routes/parentNoteRoute.js'
 import errorHandler from './controllers/errorController.js'
 import AppError from './utils/AppError.js'
+import summary from './routes/summaryRoute.js'
 dotenv.config()
 // like console.log (x) and x does not exist
 process.on('uncaughtException', err => {
@@ -45,6 +46,7 @@ app.use('/user',articalRoute)
 app.use('/user',chatRoute)
 app.use('/doctor' , doctorNote)
 app.use('/parent' , parentNote)
+app.use('/user',summary)
 app.use('/uploads', express.static('uploads'));
 app.all('*', (req, res, next) => {
     next(new AppError(`Cannot find ${req.originalUrl} on this server!`, 404));
