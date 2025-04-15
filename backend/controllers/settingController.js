@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+
 import User from '../models/userModel.js';
 import catchAsync from '../Utils/CatchAsync.js';
 import AppError from '../Utils/AppError.js';
@@ -9,7 +9,7 @@ import fs from "fs";
 import path from "path";
 import crypto from 'crypto';
 import { fileURLToPath } from "url";
-import { parentPort } from 'worker_threads';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -164,18 +164,18 @@ const {curentpassword,password,passwordconfirm} = req.body
       } 
     const isduplicated = await User.findOne({email:req.body.email});
 if ( isduplicated){return next ( new AppError('eamil already exist',401))}
-      
-function generateOTP() {
-    const code = crypto.randomInt(0, 1_000_000); 
-    return code.toString().padStart(6, '0'); 
-}
-const otp = generateOTP();
 let setting = await Setting.findOne({userId: req.user.id }).select('otp');
 if (!setting) {
     setting = await Setting.create({ userId: req.user.id  });
+}     
+async function generateOTP() {
+    const code = crypto.randomInt(0, 1_000_000); 
+    setting.otp= code.toString().padStart(6, '0');
+    setting.otpExpires = Date.now() + 5 * 60 * 1000; 
+    await setting.save();
+    return setting.otp; 
 }
-setting.otp=otp;
-await setting.save();
+const otp = generateOTP();
 const templatePath = path.join(__dirname, "..", "utils", "verification.html");
 let emailTemplate = fs.readFileSync(templatePath, "utf8");
 emailTemplate = emailTemplate.replace('{{OTP_CODE}}', otp);
@@ -193,14 +193,15 @@ emailTemplate = emailTemplate.replace('{{OTP_CODE}}', otp);
     export const updateEmail = catchAsync (async(req,res,next)=>{
     const {OTP} = req.body;
     let setting = await Setting.findOne({userId: req.user.id }).select('otp');
-if (!setting) {return next(new AppError("your otp is not found!", 500));}
+    if (!setting) {return next(new AppError("your otp is not found!", 500));}
     if (OTP != setting.otp)
         { return next(new AppError("your verification code is wrong!", 500));   
-    } else if(req.body.OTP === setting.otp) {
+    } else if (req.body.OTP === setting.otp && setting.otpExpires > Date.now()) {
      const user =await User.findById(req.user.id).select('email') 
      user.email = req.body.email
      await user.save()
      res.status(200).json({
         succes: true, message: 'your email are updated', 
       });
-    }})
+    }else {return next(new AppError("your verification code is wrong or the otp are expierd!", 500))}
+})

@@ -35,7 +35,10 @@ const settingSchema = new mongoose.Schema({
     } ,
     otp:{
         type:String
-    }
+    },
+    otpExpires:
+        { type: Date }
+    
 })
 export const setting = mongoose.model("setting" ,settingSchema )
 export default setting
