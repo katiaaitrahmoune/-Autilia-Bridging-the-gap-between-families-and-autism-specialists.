@@ -3,7 +3,15 @@ import User from '../models/userModel.js';
 import catchAsync from '../Utils/CatchAsync.js';
 import AppError from '../Utils/AppError.js';
 import Setting from '../models/settingModel.js';
-
+import auth from './authController.js'
+import sendEmail from './../Utils/email.js'
+import fs from "fs";
+import path from "path";
+import crypto from 'crypto';
+import { fileURLToPath } from "url";
+import { parentPort } from 'worker_threads';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export const parentupdateProfile  = catchAsync(async(req,res,next)=>{
   const userId = req.user.id; 
@@ -123,4 +131,76 @@ if (Object.entries(updateData).length!= 0 ){
         }})
 
 
-        
+export const updatePassword = catchAsync (async(req,res,next)=>{
+
+const {curentpassword,password,passwordconfirm} = req.body
+
+ const user =await User.findById(req.user.id).select('+password');
+ if (! (await user.correctPassword(curentpassword,user.password))) {
+   return next ( new AppError('password incorrect',401))
+ }
+
+ user.password= password;
+ user.passwordConfirm= passwordconfirm;
+ await user.save();
+
+
+ if( user.role === "parent" ){
+    auth.sendTokenParent(user, 200, res);}
+    else {auth.sendTokenDoctor(user, 200, res)}
+
+ })    
+
+ export const sendVerifieEmail = catchAsync (async(req,res,next)=>{
+
+    const {curentpassword,email,emailconfirm} = req.body
+    
+     const user =await User.findById(req.user.id).select('+password  email');
+     if (! (await user.correctPassword(curentpassword,user.password))) {
+       return next ( new AppError('password incorrect',401))
+     }    
+     if (email != emailconfirm ) {
+        return next ( new AppError('your confirm email are wrong',401))
+      } 
+    const isduplicated = await User.findOne({email:req.body.email});
+if ( isduplicated){return next ( new AppError('eamil already exist',401))}
+      
+function generateOTP() {
+    const code = crypto.randomInt(0, 1_000_000); 
+    return code.toString().padStart(6, '0'); 
+}
+const otp = generateOTP();
+let setting = await Setting.findOne({userId: req.user.id }).select('otp');
+if (!setting) {
+    setting = await Setting.create({ userId: req.user.id  });
+}
+setting.otp=otp;
+await setting.save();
+const templatePath = path.join(__dirname, "..", "utils", "verification.html");
+let emailTemplate = fs.readFileSync(templatePath, "utf8");
+emailTemplate = emailTemplate.replace('{{OTP_CODE}}', otp);
+        try {
+            await sendEmail(user.email, "one time verification code", "", emailTemplate); 
+            res.status(200).json({
+              succes: true, message: 'an email are sent to you  successfully ', 
+            });
+          } catch (err) {
+           
+            return next(new AppError("There was an error sending the email, please try again later , or error on updating!", 500));
+          }
+    })
+
+    export const updateEmail = catchAsync (async(req,res,next)=>{
+    const {OTP} = req.body;
+    let setting = await Setting.findOne({userId: req.user.id }).select('otp');
+if (!setting) {return next(new AppError("your otp is not found!", 500));}
+    if (OTP != setting.otp)
+        { return next(new AppError("your verification code is wrong!", 500));   
+    } else if(req.body.OTP === setting.otp) {
+     const user =await User.findById(req.user.id).select('email') 
+     user.email = req.body.email
+     await user.save()
+     res.status(200).json({
+        succes: true, message: 'your email are updated', 
+      });
+    }})

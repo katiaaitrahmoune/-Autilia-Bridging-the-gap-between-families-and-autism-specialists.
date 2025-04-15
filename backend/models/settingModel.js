@@ -17,26 +17,25 @@ const settingSchema = new mongoose.Schema({
         type : Boolean,
         default: false
     } ,
-    EditAutiliaTestResult:{
-        type : Boolean,
-        default: false
-    } ,
     TaskNotification :{
         type : Boolean,
-        default: false
+        default: true
     } ,
     invNotification:{
         type : Boolean,
-        default: false
+        default: true
     } ,
     newapptNotification:{
         type : Boolean,
-        default: false
+        default: true
     } ,
     cancelapptNotification:{
         type : Boolean,
-        default: false
-    } 
+        default: true
+    } ,
+    otp:{
+        type:String
+    }
 })
 export const setting = mongoose.model("setting" ,settingSchema )
 export default setting

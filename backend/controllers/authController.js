@@ -148,3 +148,8 @@ export const resetPassword = catchAsync(async (req, res, next) => {
   sendTokenParent(user, 200, res);}
   else {sendTokenDoctor(user, 200, res)}
 });
+
+export default {
+  sendTokenParent,
+  sendTokenDoctor
+};
