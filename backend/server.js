@@ -14,7 +14,7 @@ import chatRoute from './routes/chatRoute.js'
 import doctorNote from './routes/doctorNoteRoute.js'
 import parentNote from './routes/parentNoteRoute.js'
 import errorHandler from './controllers/errorController.js'
-import AppError from './utils/AppError.js'
+import AppError from './Utils/AppError.js'
 import summary from './routes/summaryRoute.js'
 import setting from './routes/settingRoute.js'
 dotenv.config()

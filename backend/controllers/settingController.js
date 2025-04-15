@@ -172,10 +172,10 @@ async function generateOTP() {
     const code = crypto.randomInt(0, 1_000_000); 
     setting.otp= code.toString().padStart(6, '0');
     setting.otpExpires = Date.now() + 5 * 60 * 1000; 
-    await setting.save();
+    await setting.save();   
     return setting.otp; 
 }
-const otp = generateOTP();
+const otp =await  generateOTP();
 const templatePath = path.join(__dirname, "..", "utils", "verification.html");
 let emailTemplate = fs.readFileSync(templatePath, "utf8");
 emailTemplate = emailTemplate.replace('{{OTP_CODE}}', otp);
@@ -191,17 +191,19 @@ emailTemplate = emailTemplate.replace('{{OTP_CODE}}', otp);
     })
 
     export const updateEmail = catchAsync (async(req,res,next)=>{
-    const {OTP} = req.body;
-    let setting = await Setting.findOne({userId: req.user.id }).select('otp');
+    let setting = await Setting.findOne({userId: req.user.id });
     if (!setting) {return next(new AppError("your otp is not found!", 500));}
-    if (OTP != setting.otp)
+
+    if (req.body.OTP != setting.otp)
+        
         { return next(new AppError("your verification code is wrong!", 500));   
-    } else if (req.body.OTP === setting.otp && setting.otpExpires > Date.now()) {
+
+    } else if ((req.body.OTP === setting.otp)&&(new Date(setting.otpExpires) > Date.now() )) {
      const user =await User.findById(req.user.id).select('email') 
      user.email = req.body.email
      await user.save()
      res.status(200).json({
         succes: true, message: 'your email are updated', 
       });
-    }else {return next(new AppError("your verification code is wrong or the otp are expierd!", 500))}
+    }else {return next(new AppError(" the otp are expierd!", 500))}
 })
