@@ -5,9 +5,15 @@ import AppError from '../Utils/AppError.js';
 import Setting from '../models/settingModel.js';
 import auth from './authController.js'
 import sendEmail from './../Utils/email.js'
+import Task from "../models/taskModel.js"
+import Chat from "../models/chatModel.js"
+import Message from "../models/messageModel.js"
+import Appt from './../models/apptModel.js'
+import parentNote from './../models/parentNoteModel.js'
 import fs from "fs";
 import path from "path";
 import crypto from 'crypto';
+import multer from "multer"
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -206,4 +212,98 @@ emailTemplate = emailTemplate.replace('{{OTP_CODE}}', otp);
         succes: true, message: 'your email are updated', 
       });
     }else {return next(new AppError(" the otp are expierd!", 500))}
+})
+
+// -----------update profile picture----------------- : 
+const storage = multer.diskStorage({
+    destination : (req , file , cb)=>{
+        const uploadPath = "uploads/"
+        if(!fs.existsSync(uploadPath)){
+            fs.mkdirSync(uploadPath , {recursive : true})
+        }
+        cb(null , uploadPath)
+    }, 
+    filename : (req, file,cb)=>{
+        cb(null , Date.now() +path.extname(file.originalname))
+    }
+})
+const fileFilter = (req , file , cb)=>{
+    const allowedTypes = ["image/jpeg" , "image/png"]
+    if (allowedTypes.includes(file.mimetype)){
+cb(null ,  true)
+    } else{
+        cb(new AppError("Only jpeg and png files are allowed" , 400) , false)
+    }
+}
+ export const upload = multer({
+    storage : storage , 
+    fileFilter : fileFilter,
+    limits : {fileSize: 10*1024*512}
+})
+
+export const updateProfilePicture = catchAsync(async(req,res,next)=>{
+if(!req.file){
+    return next( new AppError("No file uploaded" , 400))
+}
+const userId = req.user._id.toString()
+const user = await User.findById(userId);
+
+if (!user) {
+  return next(new AppError("User not found", 404));
+}
+if (user.profilePicture) {
+  const oldFilename = user.profilePicture.split("/uploads/")[1]; // extract filename
+  const oldFilePath = path.join("uploads", oldFilename);
+
+  if (fs.existsSync(oldFilePath)) {
+    fs.unlinkSync(oldFilePath); 
+  }
+}
+
+const  fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+
+const updatedUser = await User.findByIdAndUpdate(
+    userId,
+    {profilePicture : fileUrl},
+    { new: true, runValidators: true },
+
+)
+if(!updatedUser){
+    next(new AppError("User not found" , 404))
+}
+res.status(200).json({
+    status: "success",
+    data: 
+       updatedUser
+  });
+})
+
+
+//----------------CHANGE TEAM--------------------
+export const changeTeam = catchAsync(async(req , res,next)=>{
+    const parentId  = req.user._id.toString()
+    const updatedParent = await User.findByIdAndUpdate(
+        parentId,
+        { $unset: { psychologueId: "", orthophonisteId: "" } },
+        { new: true, runValidators: true },
+    )
+    if(!updatedParent){
+        return next(new AppError("user not found" , 400))
+    }
+    await Task.deleteMany({
+        parentId
+    })
+
+    const chat = await Chat.find({users : {$in : [parentId]}})
+if(chat.length===1){
+    await Chat.findByIdAndDelete(chat._id)
+    await Message.deleteMany({chat : chat._id})
+} else if(chat.length===2){
+    for (const chat of chats) {
+        await Chat.findByIdAndDelete(chat._id);
+        await Message.deleteMany({ chatId: chat._id });
+}}
+await Appt.deleteMany({parentId})
+await parentNote.deleteOne({parentId})
+    res.status(200).json({success : true , updatedParent})
 })
