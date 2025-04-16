@@ -10,6 +10,8 @@ import Chat from "../models/chatModel.js"
 import Message from "../models/messageModel.js"
 import Appt from './../models/apptModel.js'
 import parentNote from './../models/parentNoteModel.js'
+import doctorNote from './../models/doctorNoteModel.js'
+import Summary from '../models/summaryModel.js'
 import fs from "fs";
 import path from "path";
 import crypto from 'crypto';
@@ -306,4 +308,37 @@ if(chat.length===1){
 await Appt.deleteMany({parentId})
 await parentNote.deleteOne({parentId})
     res.status(200).json({success : true , updatedParent})
+})
+
+
+//----------DELETE ACCOUNT------------
+export const deleteAccount=catchAsync(async(req, res, next)=>{
+const parentId = req.user._id.toString()
+const deletedParent = await User.findByIdAndUpdate(
+    parentId,
+    { $unset: { psychologueId: "", orthophonisteId: "" } },
+    { new: true, runValidators: true },
+)
+if(!deletedParent){
+    return next(new AppError("user not found" , 400))
+}
+await Task.deleteMany({
+    parentId
+})
+
+const chat = await Chat.find({users : {$in : [parentId]}})
+if(chat.length===1){
+await Chat.findByIdAndDelete(chat._id)
+await Message.deleteMany({chat : chat._id})
+} else if(chat.length===2){
+for (const chat of chats) {
+    await Chat.findByIdAndDelete(chat._id);
+    await Message.deleteMany({ chatId: chat._id });
+}}
+await Appt.deleteMany({parentId})
+await parentNote.deleteOne({parentId})
+await doctorNote.deleteMany({parentId})
+await Summary.deleteOne({parentId})
+await User.findByIdAndDelete(parentId)
+res.status(200).json({success : true , message : "User deleetd successfully"})
 })
