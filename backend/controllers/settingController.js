@@ -198,6 +198,8 @@ emailTemplate = emailTemplate.replace('{{OTP_CODE}}', otp);
           }
     })
 
+
+
     export const updateEmail = catchAsync (async(req,res,next)=>{
     let setting = await Setting.findOne({userId: req.user.id });
     if (!setting) {return next(new AppError("your otp is not found!", 500));}
@@ -210,9 +212,20 @@ emailTemplate = emailTemplate.replace('{{OTP_CODE}}', otp);
      const user =await User.findById(req.user.id).select('email') 
      user.email = req.body.email
      await user.save()
-     res.status(200).json({
-        succes: true, message: 'your email are updated', 
-      });
+    const templatePath = path.join(__dirname, "..", "utils", "confirmationEmail.html");
+    let emailTemplate = fs.readFileSync(templatePath, "utf8");
+   emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}","email" ); 
+
+   
+    try {
+        await sendEmail(req.body.email, "email change confirmation", "", emailTemplate);
+        res.status(200).json({success : true ,message: "email udated and an email are sent to you", updatedParent})
+      } catch (err) {
+       
+    
+        return next(new AppError("There was an error sending the email, please try again later!", 500));
+      }
+    
     }else {return next(new AppError(" the otp are expierd!", 500))}
 })
 
@@ -280,7 +293,7 @@ res.status(200).json({
   });
 })
 
-
+// doka any nb3et l mail ll parent just 3la khater email nta3 l parnet aw 3andi hada ra7 ytbdel
 //----------------CHANGE TEAM--------------------
 export const changeTeam = catchAsync(async(req , res,next)=>{
     const parentId  = req.user._id.toString()
@@ -288,7 +301,7 @@ export const changeTeam = catchAsync(async(req , res,next)=>{
         parentId,
         { $unset: { psychologueId: "", orthophonisteId: "" } },
         { new: true, runValidators: true },
-    )
+    ).select("email")
     if(!updatedParent){
         return next(new AppError("user not found" , 400))
     }
@@ -307,7 +320,20 @@ if(chat.length===1){
 }}
 await Appt.deleteMany({parentId})
 await parentNote.deleteOne({parentId})
-    res.status(200).json({success : true , updatedParent})
+   const templatePath = path.join(__dirname, "..", "utils", "confirmationEmail.html");
+   let emailTemplate = fs.readFileSync(templatePath, "utf8");
+   emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}","medical team" ); 
+
+   
+    try {
+        await sendEmail(updatedParent.email, "medical team change confirmation", "", emailTemplate);
+        res.status(200).json({success : true ,message: "medical team change and an email are sent to the doctor", updatedParent})
+      } catch (err) {
+       
+    
+        return next(new AppError("There was an error sending the email, please try again later!", 500));
+      }
+    
 })
 
 
