@@ -1,4 +1,3 @@
-
 import User from '../models/userModel.js';
 import catchAsync from '../Utils/CatchAsync.js';
 import AppError from '../Utils/AppError.js';
@@ -21,6 +20,7 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+//---------------updateprofile ---parent----------------------
 export const parentupdateProfile  = catchAsync(async(req,res,next)=>{
   const userId = req.user.id; 
   const updateData = {};
@@ -69,7 +69,7 @@ if (Object.entries(updateData).length!= 0 ){
 
   }})
 
-
+//---------------email notification---parent----------------------
   export const emailnotification = catchAsync(async (req,res,next)=>{
         const userId = req.user.id;
         const { TaskNotification, invNotification,newapptNotification,  cancelapptNotification } = req.body;
@@ -99,6 +99,7 @@ if (Object.entries(updateData).length!= 0 ){
         });
     });
 
+    //---------------updateprofile ---doctor----------------------
     export const doctorupdateProfile  = catchAsync(async(req,res,next)=>{
         const userId = req.user.id; 
         const updateData = {};
@@ -138,7 +139,7 @@ if (Object.entries(updateData).length!= 0 ){
               })
         }})
 
-
+//---------------update password ---parent/doctor----------------------
 export const updatePassword = catchAsync (async(req,res,next)=>{
 
 const {curentpassword,password,passwordconfirm} = req.body
@@ -152,13 +153,25 @@ const {curentpassword,password,passwordconfirm} = req.body
  user.passwordConfirm= passwordconfirm;
  await user.save();
 
-
+ const templatePath = path.join(__dirname, "..", "utils", "confirmationEmail.html");
+ let emailTemplate = fs.readFileSync(templatePath, "utf8");
+ emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}",'password' ); 
+ emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}",'password' ); 
+  try {
+      await sendEmail(user.email, "Changed Password Alert", "", emailTemplate);
+      res.status(200).json({success : true ,message: "password updated and an email of confirmation are sent to the parent"})
+    } catch (err) {
+     
+  
+      return next(new AppError("There was an error sending the email, please try again later!", 500));
+    }
  if( user.role === "parent" ){
     auth.sendTokenParent(user, 200, res);}
     else {auth.sendTokenDoctor(user, 200, res)}
 
  })    
 
+ //---------------otp verification ---parent/doctor----------------------
  export const sendVerifieEmail = catchAsync (async(req,res,next)=>{
 
     const {curentpassword,email,emailconfirm} = req.body
@@ -188,7 +201,7 @@ const templatePath = path.join(__dirname, "..", "utils", "verification.html");
 let emailTemplate = fs.readFileSync(templatePath, "utf8");
 emailTemplate = emailTemplate.replace('{{OTP_CODE}}', otp);
         try {
-            await sendEmail(user.email, "one time verification code", "", emailTemplate); 
+            await sendEmail(req.body.email, "one time verification code", "", emailTemplate); 
             res.status(200).json({
               succes: true, message: 'an email are sent to you  successfully ', 
             });
@@ -199,34 +212,32 @@ emailTemplate = emailTemplate.replace('{{OTP_CODE}}', otp);
     })
 
 
-
+//---------------updateEmial ---parent/doctor----------------------
     export const updateEmail = catchAsync (async(req,res,next)=>{
     let setting = await Setting.findOne({userId: req.user.id });
     if (!setting) {return next(new AppError("your otp is not found!", 500));}
 
     if (req.body.OTP != setting.otp)
-        
-        { return next(new AppError("your verification code is wrong!", 500));   
+        { return next(new AppError("your verification code is wrong!", 500));}  
 
-    } else if ((req.body.OTP === setting.otp)&&(new Date(setting.otpExpires) > Date.now() )) {
+   if (!new Date(setting.otpExpires) > Date.now() )  
+     { return next(new AppError(" the otp are expierd!", 500))}
+
      const user =await User.findById(req.user.id).select('email') 
      user.email = req.body.email
-     await user.save()
     const templatePath = path.join(__dirname, "..", "utils", "confirmationEmail.html");
     let emailTemplate = fs.readFileSync(templatePath, "utf8");
    emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}","email" ); 
-
-   
+   emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}","email" ); 
     try {
         await sendEmail(req.body.email, "email change confirmation", "", emailTemplate);
-        res.status(200).json({success : true ,message: "email udated and an email are sent to you", updatedParent})
+        await user.save()
+        res.status(200).json({success : true ,
+             message: "email updated and an email are sent to you"
+               })
       } catch (err) {
-       
-    
         return next(new AppError("There was an error sending the email, please try again later!", 500));
       }
-    
-    }else {return next(new AppError(" the otp are expierd!", 500))}
 })
 
 // -----------update profile picture----------------- : 
@@ -293,15 +304,17 @@ res.status(200).json({
   });
 })
 
-// doka any nb3et l mail ll parent just 3la khater email nta3 l parnet aw 3andi hada ra7 ytbdel
 //----------------CHANGE TEAM--------------------
 export const changeTeam = catchAsync(async(req , res,next)=>{
     const parentId  = req.user._id.toString()
+    const parent = await User.findById({_id:parentId}).populate([
+        { path: 'psychologueId', select: 'email' } ,
+        { path: 'orthophonisteId', select: 'email' }])
     const updatedParent = await User.findByIdAndUpdate(
         parentId,
         { $unset: { psychologueId: "", orthophonisteId: "" } },
         { new: true, runValidators: true },
-    ).select("email")
+    )
     if(!updatedParent){
         return next(new AppError("user not found" , 400))
     }
@@ -320,14 +333,14 @@ if(chat.length===1){
 }}
 await Appt.deleteMany({parentId})
 await parentNote.deleteOne({parentId})
-   const templatePath = path.join(__dirname, "..", "utils", "confirmationEmail.html");
+   const templatePath = path.join(__dirname, "..", "utils", "changeteam.html");
    let emailTemplate = fs.readFileSync(templatePath, "utf8");
-   emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}","medical team" ); 
-
+   emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}",updatedParent.name ); 
    
     try {
-        await sendEmail(updatedParent.email, "medical team change confirmation", "", emailTemplate);
-        res.status(200).json({success : true ,message: "medical team change and an email are sent to the doctor", updatedParent})
+        await sendEmail(parent.psychologueId?.email, "Changed Team Notification", "", emailTemplate);
+        await sendEmail(parent.orthophonisteId?.email, "Changed Team Notification", "", emailTemplate);
+        res.status(200).json({success : true ,message: "medical team changed and an email are sent to the doctors"})
       } catch (err) {
        
     
