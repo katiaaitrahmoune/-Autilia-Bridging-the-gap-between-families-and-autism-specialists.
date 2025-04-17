@@ -85,7 +85,6 @@ export const getAllArticls = catchAsync(async (req, res, next) => {
     if (!allArticles.length) {
         return next(new AppError("No articles found!", 404));
     }
-const articalODtheday = 
 
     res.status(200).json({
         success: true,
