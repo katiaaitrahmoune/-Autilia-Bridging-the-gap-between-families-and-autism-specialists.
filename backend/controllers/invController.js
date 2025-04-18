@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import catchAsync from "../Utils/CatchAsync.js";
 import AppError from "../Utils/AppError.js";
 import sendEmail from './../Utils/email.js';
+import Setting from "../models/settingModel.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -76,6 +77,11 @@ export const acceptInvitation = catchAsync(async (req, res, next) => {
     if (!parent) {
         return next(new AppError('Parent not found', 404));
     }
+    const setting = await Setting.findOne({userId:parentid});
+            if (!setting){setting = await Setting.create({parentid})}
+            if (!setting.invNotification){ res.status(200).json({
+                success: true, message: "Invitation accepted "
+             });}else{
    try {
     await sendEmail(parent.email, "Invitation accepted! ", "", emailTemplate);
        res.status(200).json({
@@ -84,7 +90,7 @@ export const acceptInvitation = catchAsync(async (req, res, next) => {
      } catch (err) {
        return next(new AppError("There was an error sending the email, please try again later!", 500));
      }
-});
+}});
 
 export const getDoctors = catchAsync(async (req, res) => {
     const doctors = await User.find({ role: "psychologue" })

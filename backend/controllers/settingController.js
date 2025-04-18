@@ -59,7 +59,7 @@ if (Object.entries(updateData).length!= 0 ){
            res.status(200).json({ 
             success: true, 
             message: "Profile updated successfully", 
-            data: updatedUser 
+            data: updateData
         })}
   } else {
            res.status(200).json({ 
@@ -130,7 +130,7 @@ if (Object.entries(updateData).length!= 0 ){
                  res.status(200).json({ 
                   success: true, 
                   message: "Profile updated successfully", 
-                  data: updatedUser 
+                  data: updateData 
               })}
         } else {
                  res.status(200).json({ 
@@ -333,6 +333,7 @@ if(chat.length===1){
 }}
 await Appt.deleteMany({parentId})
 await parentNote.deleteOne({parentId})
+
    const templatePath = path.join(__dirname, "..", "utils", "changeteam.html");
    let emailTemplate = fs.readFileSync(templatePath, "utf8");
    emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}",updatedParent.name ); 
@@ -380,4 +381,18 @@ await doctorNote.deleteMany({parentId})
 await Summary.deleteOne({parentId})
 await User.findByIdAndDelete(parentId)
 res.status(200).json({success : true , message : "User deleetd successfully"})
+})
+
+//--------------doctorinfo------parent------------
+export const getinfo = catchAsync(async(req,res,next)=>{
+const parentId = req.user.id;
+
+const user = await User.findById(parentId).select('_id').populate(
+    [
+        { path: 'psychologueId', select: 'email name phoneNumber profilePicture description address city price' } ,
+        { path: 'orthophonisteId', select: 'email name phoneNumber profilePicture description' }
+    ]
+)
+
+res.status(200).json({success : true , data :user })
 })

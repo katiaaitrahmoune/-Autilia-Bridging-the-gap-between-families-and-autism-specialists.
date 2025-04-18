@@ -4,6 +4,7 @@ import User from './../models/userModel.js';
 import catchAsync from './../Utils/CatchAsync.js';
 import AppError from './../Utils/AppError.js';
 import sendEmail from './../Utils/email.js'
+import Setting from '../models/settingModel.js';
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -109,8 +110,15 @@ export const sendNewTask = catchAsync(async (req, res, next) => {
         { path: 'doctoreId', select: 'name' },  
         { path: 'parentId', select: 'name' }   
     ]);
+    const setting = await Setting.findOne({userId:parentid});
+        if (!setting){setting = await Setting.create({parentid})}
+        if (!setting.TaskNotification){
+            res.status(200).json({
+            succes: true, message: 'Task created successfully ', data: task
+          });}
+          else{
     const templatePath = path.join(__dirname, "..", "utils", "newTask.html");
- let emailTemplate = fs.readFileSync(templatePath, "utf8");
+    let emailTemplate = fs.readFileSync(templatePath, "utf8");
    
     try {
         await sendEmail(parent.email, "new task added to you", "check your new task", emailTemplate);
@@ -123,4 +131,4 @@ export const sendNewTask = catchAsync(async (req, res, next) => {
         return next(new AppError("There was an error sending the email, please try again later!", 500));
       }
 
-});
+}});
