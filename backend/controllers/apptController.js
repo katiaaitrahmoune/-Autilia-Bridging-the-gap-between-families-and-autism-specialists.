@@ -7,8 +7,10 @@ import sendEmail from './../Utils/email.js';
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import Setting from './../models/settingModel.js'
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
 export const sendappt = catchAsync(async (req, res, next) => {
     const { date, startsAt, endsAt } = req.body;
     const parentid = req.params.parentid;
@@ -71,7 +73,13 @@ export const sendappt = catchAsync(async (req, res, next) => {
     });
     const templatePath = path.join(__dirname, "..", "utils", "newAppt.html");
      let emailTemplate = fs.readFileSync(templatePath, "utf8");
-       
+    const setting = await Setting.findOne({userId:parentid});
+     if (!setting){setting = await Setting.create({parentid})}
+     if (!setting.newapptNotification) { res.status(200).json({
+        success: true,
+        message: 'Appointment sent successfully , your email notification is off',
+        data: appt
+    });}else {
     try {
         await sendEmail(parent.email, "new Appointment added", "check your new  Appointment", emailTemplate);
         res.status(200).json({
@@ -81,7 +89,7 @@ export const sendappt = catchAsync(async (req, res, next) => {
         });
       } catch (err) {
         return next(new AppError("There was an error sending the email, please try again later!", 500));
-      }
+      }}
   
 });
 
@@ -129,6 +137,13 @@ export const deleteAppt = catchAsync(async (req, res, next) => {
     if (!parent) {
         return next(new AppError('Parent not found', 404));
     }
+    const setting = await Setting.findOne({userId:parentid});
+    if (!setting){setting = await Setting.create({parentid})}
+    if (!setting.cancelapptNotification){
+        res.status(200).json({
+        success: true,
+       message: 'Appointment deleted successfully'});}
+       else{
     const templatePath = path.join(__dirname, "..", "utils", "cancelAppt.html");
      let emailTemplate = fs.readFileSync(templatePath, "utf8");
     try {
@@ -140,4 +155,4 @@ export const deleteAppt = catchAsync(async (req, res, next) => {
       } catch (err) {   
         return next(new AppError("There was an error sending the email, please try again later!", 500));
       }
-    });
+    }});

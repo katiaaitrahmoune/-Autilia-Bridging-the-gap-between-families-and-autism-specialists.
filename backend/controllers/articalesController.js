@@ -6,6 +6,7 @@ import fs from "fs";
 import multer from "multer";
 import path from "path";
 import pdfParse from "pdf-parse";
+import { User } from "lucide-react";
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -65,7 +66,6 @@ export const uploadArticle = [
             articlePhotos: photoUrls,
             doctorname: req.user.name,
             articleTextFile:extractedText ,
-            profilePicture:req.user.profilePicture,
             doctoreId: req.user.id
         });
         console.log("Sent article data:", article);

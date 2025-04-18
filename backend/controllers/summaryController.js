@@ -62,3 +62,15 @@ res.status(200).json({
 });
 
 })
+
+export  const getMedicalProfile = catchAsync(async(req, res,next)=>{
+    const parentId = req.params.parentId.toString()
+    if (!mongoose.isValidObjectId(parentId)) {
+        return next(new AppError('invalid parent id ', 400));
+    };
+    const parent = await User.findOne({_id : parentId , role : "parent"}).select("name childName email dateOfBirth Age phoneNumber city gender autiliaTestResult")
+    if(!parent){
+        return next(new AppError("User not found" , 404))
+    }
+    res.status(200).json({success : true , parent})
+})
