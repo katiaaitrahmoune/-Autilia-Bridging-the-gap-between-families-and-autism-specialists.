@@ -396,3 +396,11 @@ const user = await User.findById(parentId).select('_id').populate(
 
 res.status(200).json({success : true , data :user })
 })
+
+export const userinfo = catchAsync(async (req,res,next)=>{
+const parentId= req.user.id;
+const user = await User.findById(parentId).select('name address dateOfBirth city childName autiliaTestResult')
+if (!user){ return next(new AppError("user not found" , 400))}
+
+res.status(200).json({success : true , data :user })
+})
