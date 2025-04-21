@@ -11,7 +11,7 @@ router.route('/parent/setting/Verification/sendEmail').patch(protectParent, rest
 router.route('/doctor/setting/Verification/sendEmail').patch(protectDoctor, restrictTo("psychologue" , "orthophoniste"),sendVerifieEmail);
 router.route('/parent/setting/updateEmail').patch(protectParent, restrictTo( "parent"),updateEmail);
 router.route('/doctor/setting/updateEmail').patch(protectDoctor, restrictTo("psychologue" , "orthophoniste"),updateEmail);
-router.route('/doctor/settings/profilePicture').patch(protectDoctor, restrictTo("psychologue" , "orthophoniste"),upload.single('profilePicture'), updateProfilePicture)
+router.route('/doctor/settings/profilePicture').patch(protectDoctor, restrictTo("psychologue" , "orthophoniste"), updateProfilePicture)
 router.route('/parent/settings/team').patch(protectParent, restrictTo("parent"), changeTeam)
 router.route('/parent/settings/deleteAccount').delete(protectParent, restrictTo("parent"), deleteAccount)
 router.route('/parent/setting/doctorInfo').get(protectParent, restrictTo("parent"), getinfo)

@@ -60,37 +60,63 @@ export const getInvitations = catchAsync(async (req, res, next) => {
 });
 
 export const acceptInvitation = catchAsync(async (req, res, next) => {
-    const invitation = await Invitation.findById(req.params.invitationId);
-    if (!invitation || invitation.accepted) {
-        return next(new AppError("Invalid or already accepted invitation", 400));
+    const { invitationId } = req.params;
+    
+    const invitation = await Invitation.findById(invitationId);
+    if (!invitation) {
+        return next(new AppError("Invitation not found", 404));
+    }
+    if (invitation.accepted) {
+        return next(new AppError("This invitation has already been accepted", 400));
     }
 
-    await Invitation.findByIdAndUpdate(invitation._id, { status: true }, { new: true });
-    await User.findByIdAndUpdate(invitation.parentId, {
-        psychologueId: req.user._id,
-        orthophonisteId: req.user.orthophonisteId,
-    });
+    invitation.accepted = true;
+    await invitation.save();
+
+    await User.findByIdAndUpdate(
+        invitation.parentId,
+        { 
+            psychologueId: req.user.id,
+            orthophonisteId: req.user.orthophonisteId 
+        },
+        { new: true, runValidators: true }
+    );
+
     await Invitation.deleteMany({ parentId: invitation.parentId });
-    const templatePath = path.join(__dirname, "..", "utils", "invEmail.html");
-    let emailTemplate = fs.readFileSync(templatePath, "utf8");
+
+   
     const parent = await User.findById(invitation.parentId).select("email");
     if (!parent) {
         return next(new AppError('Parent not found', 404));
     }
-    const setting = await Setting.findOne({userId:parentid});
-            if (!setting){setting = await Setting.create({parentid})}
-            if (!setting.invNotification){ res.status(200).json({
-                success: true, message: "Invitation accepted "
-             });}else{
-   try {
-    await sendEmail(parent.email, "Invitation accepted! ", "", emailTemplate);
-       res.status(200).json({
-          success: true, message: "Invitation accepted and an email are sent to the parent"
-       });
-     } catch (err) {
-       return next(new AppError("There was an error sending the email, please try again later!", 500));
-     }
-}});
+
+
+    let setting = await Setting.findOne({ userId: parent.id });
+    if (!setting) {
+        setting = await Setting.create({ userId: parent.id });
+    }
+
+   
+    if (!setting.invNotification) {
+        return res.status(200).json({
+            success: true, 
+            message: "Invitation accepted successfully"
+        });
+    }
+    const templatePath = path.join(__dirname, "..", "utils", "invEmail.html");
+    let emailTemplate = fs.readFileSync(templatePath, "utf8");
+    try {
+    await sendEmail(parent.email, "your invitation are accepted", "your inv ", emailTemplate);
+    res.status(200).json({
+      succes: true, message: 'inv accepted successfully and an email are sent to the parent'
+    });
+    } catch (err) {
+        res.status(200).json({
+            success: true,
+            message: "Invitation accepted but failed to send notification email"
+        });
+    }
+});
 
 export const getDoctors = catchAsync(async (req, res) => {
     const doctors = await User.find({ role: "psychologue" })

@@ -137,8 +137,8 @@ export const deleteAppt = catchAsync(async (req, res, next) => {
     if (!parent) {
         return next(new AppError('Parent not found', 404));
     }
-    const setting = await Setting.findOne({userId:parentid});
-    if (!setting){setting = await Setting.create({parentid})}
+    const setting = await Setting.findOne({ userId: parent.id  });
+    if (!setting){setting = await Setting.create({ userId: parent.id  })}
     if (!setting.cancelapptNotification){
         res.status(200).json({
         success: true,

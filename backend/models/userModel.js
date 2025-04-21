@@ -5,7 +5,7 @@ import crypto from "crypto"
 const user_schema = new mongoose.Schema({
   name: { type: String, required: [true, "Name is required."], trim: true },
   dateOfBirth: { type: Date, required: [true, "Date of birth is required."] }, //YYYY-MM-DD
-  phoneNumber: { type: Number, required: [true, "Phone number is required."], max: 999999999 },
+  phoneNumber: { type: Number, required: [true, "Phone number is required."], max: 999999999 , unique: true },
   address: { type: String, required: [true, "Address is required."], trim: true },
   city: { type: String, required: [true, "City is required."], trim: true },
   profilePicture: {
@@ -72,8 +72,7 @@ const user_schema = new mongoose.Schema({
       },
       "Description is required for psychologists and orthophonists.",
     ],
-    maxlength: [180, "description should be less than 180 characters"], 
-    minlength:[160, "description should be more than 160 characters"]
+   
   },
   orthophonisteId: {
     type: mongoose.Schema.Types.ObjectId,
