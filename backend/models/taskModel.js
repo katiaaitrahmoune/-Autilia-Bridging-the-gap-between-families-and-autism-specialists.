@@ -8,7 +8,7 @@ const taskSchema = new mongoose.Schema({
     description: {
         type: String,
         required: [true, 'a task must have a description'],
-        maxlength: [100, "description should be less than 100 characters"], 
+        
     },
     state: { 
         type: Boolean,
