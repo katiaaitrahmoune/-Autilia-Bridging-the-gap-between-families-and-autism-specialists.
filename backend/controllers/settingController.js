@@ -277,14 +277,15 @@ const user = await User.findById(userId);
 if (!user) {
   return next(new AppError("User not found", 404));
 }
-if (user.profilePicture) {
-  const oldFilename = user.profilePicture.split("/uploads/")[1]; // extract filename
-  const oldFilePath = path.join("uploads", oldFilename);
-
-  if (fs.existsSync(oldFilePath)) {
-    fs.unlinkSync(oldFilePath); 
+if (user.profilePicture && user.profilePicture.includes("/uploads/")) {
+    const oldFilename = user.profilePicture.split("/uploads/")[1];
+    const oldFilePath = path.join("uploads", oldFilename);
+  
+    if (fs.existsSync(oldFilePath)) {
+      fs.unlinkSync(oldFilePath); 
+    }
   }
-}
+  
 
 const  fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
 
