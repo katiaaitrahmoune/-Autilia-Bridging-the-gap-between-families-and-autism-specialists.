@@ -420,25 +420,30 @@ export const getinfo = catchAsync(async(req, res, next) => {
     const parentId = req.user.id;
   
     const user = await User.findById(parentId)
-      .populate([
-        { 
-          path: 'psychologueId', 
-          select: 'email name phoneNumber profilePicture description address city price age'
-        },
-        { 
-          path: 'orthophonisteId', 
-          select: 'email name phoneNumber profilePicture description'
-        }
-      ])
-      .lean(); 
+      .select('orthophonisteId psychologueId')
+      .lean();
   
-
+    if (!user) throw new Error("Parent not found");
   
-
+    const [orthophoniste, psychologue] = await Promise.all([
+      user.orthophonisteId ? 
+        User.findById(user.orthophonisteId)
+          .select('email name phoneNumber profilePicture description')
+          .lean() : 
+        null,
+      user.psychologueId ? 
+        User.findById(user.psychologueId)
+          .select('email name phoneNumber profilePicture description address city price age')
+          .lean() : 
+        null
+    ]);
   
     res.status(200).json({
       success: true,
-      data: user
+      data: {
+        orthophoniste, 
+        psychologue    
+      }
     });
   });
 
