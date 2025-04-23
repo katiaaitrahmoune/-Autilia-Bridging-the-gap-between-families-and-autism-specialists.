@@ -21,54 +21,85 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 //---------------updateprofile ---parent----------------------
-export const parentupdateProfile  = catchAsync(async(req,res,next)=>{
-  const userId = req.user.id; 
-  const updateData = {};
-  let setting= await Setting.findOne({userId});
-  if (!setting){setting = await Setting.create({userId})}
-
-  if ((req.body.name !== undefined )&&(setting.EditName === false)) {
-      updateData.name = req.body.name;
-      setting.EditName = true
-  }
-  if ((req.body.childName !== undefined)&&(!setting.EditChildName)) {
-      updateData.childName = req.body.childName;
-      setting.EditChildName = true
-  }
-  if ((req.body.dateOfBirth !== undefined )&&(!setting.EditDateOfBirth)) {
-      updateData.dateOfBirth = req.body.dateOfBirth;
-      setting.EditDateOfBirth = true
-  }
-  if (req.body.address !== undefined) {
+export const parentupdateProfile = catchAsync(async (req, res, next) => {
+    const userId = req.user.id;
+    const updateData = {};
+    let setting = await Setting.findOne({ userId });
+    if (!setting) { setting = await Setting.create({ userId }); }
+  
+    const errors = [];
+    
+    // Check for fields that can only be updated once
+    if (req.body.name !== undefined) {
+      if (setting.EditName) {
+        errors.push("Name ");
+      } else {
+        updateData.name = req.body.name;
+        setting.EditName = true;
+      }
+    }
+  
+    if (req.body.childName !== undefined) {
+      if (setting.EditChildName) {
+        errors.push("Child name ");
+      } else {
+        updateData.childName = req.body.childName;
+        setting.EditChildName = true;
+      }
+    }
+  
+    if (req.body.dateOfBirth !== undefined) {
+      if (setting.EditDateOfBirth) {
+        errors.push("Date of birth ");
+      } else {
+        updateData.dateOfBirth = req.body.dateOfBirth;
+        setting.EditDateOfBirth = true;
+      }
+    }
+    
+    if (errors.length > 0) {
+        errors.push("cannot be updated more than once")
+        return next(new AppError(
+            errors.join(' '), // Convert array to string
+            400
+          ));;
+    }
+  
+    if (req.body.address !== undefined) {
       updateData.address = req.body.address;
-  }
-  if (req.body.city !== undefined) {
+    }
+    if (req.body.city !== undefined) {
       updateData.city = req.body.city;
-  }
-  await setting.save();
-if (Object.entries(updateData).length!= 0 ){
-
-  const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      { $set: updateData },
-      { new: true })
-
+    }
+  
+    await setting.save();
+  
+    if (Object.entries(updateData).length !== 0) {
+      const updatedUser = await User.findByIdAndUpdate(
+        userId,
+        { $set: updateData },
+        { new: true }
+      );
+  
       if (!updatedUser) {
-        return next (new AppError({ success: false, message: "User not found" }));
-           } else{
-           res.status(200).json({ 
-            success: true, 
-            message: "Profile updated successfully", 
-            data: updateData
-        })}
-  } else {
-           res.status(200).json({ 
-            success: true, 
-            message: "no field updated"
-        })
-
-  }})
-
+        return next(new AppError({ 
+          success: false, 
+          message: "User not found" 
+        }, 404));
+      } else {
+        res.status(200).json({ 
+          success: true, 
+          message: "Profile updated successfully", 
+          data: updateData
+        });
+      }
+    } else {
+      res.status(200).json({ 
+        success: true, 
+        message: "No fields updated"
+      });
+    }
+  });
 //---------------email notification---parent----------------------
   export const emailnotification = catchAsync(async (req,res,next)=>{
         const userId = req.user.id;
@@ -385,23 +416,46 @@ res.status(200).json({success : true , message : "User deleetd successfully"})
 })
 
 //--------------doctorinfo------parent------------
-export const getinfo = catchAsync(async(req,res,next)=>{
-const parentId = req.user.id;
+export const getinfo = catchAsync(async(req, res, next) => {
+    const parentId = req.user.id;
+  
+    const user = await User.findById(parentId)
+      .select('_id')
+      .populate([
+        { 
+          path: 'psychologueId', 
+          select: 'email name phoneNumber profilePicture description address city price age'
+        },
+        { 
+          path: 'orthophonisteId', 
+          select: 'email name phoneNumber profilePicture description'
+        }
+      ])
+      .lean(); 
+  
 
-const user = await User.findById(parentId).select('_id').populate(
-    [
-        { path: 'psychologueId', select: 'email name phoneNumber profilePicture description address city price' } ,
-        { path: 'orthophonisteId', select: 'email name phoneNumber profilePicture description' }
-    ]
-)
+  
 
-res.status(200).json({success : true , data :user })
-})
+  
+    res.status(200).json({
+      success: true,
+      data: user
+    });
+  });
 
 export const userinfo = catchAsync(async (req,res,next)=>{
 const parentId= req.user.id;
-const user = await User.findById(parentId).select('name address dateOfBirth city childName autiliaTestResult')
+const user = await User.findById(parentId).select('name address dateOfBirth city childName autiliaTestResult email')
 if (!user){ return next(new AppError("user not found" , 400))}
 
 res.status(200).json({success : true , data :user })
 })
+
+export const notificationState = catchAsync(async (req,res,next)=>{
+    
+    const setting = await Setting.findOne({userId :req.user.id})
+    .select('cancelapptNotification newapptNotification invNotification TaskNotification')
+    if (!setting){  setting = await Setting.create({ userId: req.user.id  });}
+    
+    res.status(200).json({success : true , data :setting })
+    })

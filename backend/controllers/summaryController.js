@@ -52,9 +52,9 @@ export const getsummary = catchAsync(async(req,res,next)=>{
         return next(new AppError('invalid parent id ', 400));
     };
 
-const summary =await  Summary.findOne({ doctoreId: doctorId, parentId: parentId,}).select('content');
+let summary =await  Summary.findOne({ doctoreId: doctorId, parentId: parentId,}).select('content');
 if (!summary){
-    return next(new AppError('this parent has no summary', 403));
+    summary  = await  Summary.create({doctoreId: doctorId, parentId: parentId})
 }
 res.status(200).json({
     success: true,

@@ -1,5 +1,5 @@
 import express from 'express'
-import { parentupdateProfile ,emailnotification,doctorupdateProfile,updatePassword,sendVerifieEmail,updateEmail, updateProfilePicture, upload , changeTeam , deleteAccount,getinfo,userinfo} from '../controllers/settingController.js'
+import { parentupdateProfile ,emailnotification,doctorupdateProfile,updatePassword,sendVerifieEmail,updateEmail, updateProfilePicture , changeTeam , deleteAccount,getinfo,userinfo,notificationState} from '../controllers/settingController.js'
 import {protectDoctor , protectParent, restrictTo} from '../Utils/Auth.js'
 const router = express.Router() 
 router.route('/parent/setting/updateProfile').patch(protectParent, restrictTo( "parent"),parentupdateProfile);
@@ -16,4 +16,5 @@ router.route('/parent/settings/team').patch(protectParent, restrictTo("parent"),
 router.route('/parent/settings/deleteAccount').delete(protectParent, restrictTo("parent"), deleteAccount)
 router.route('/parent/setting/doctorInfo').get(protectParent, restrictTo("parent"), getinfo)
 router.route('/parent/setting/userInfo').get(protectParent, restrictTo("parent"), userinfo)
+router.route('/parent/setting/notificationState').get(protectParent, restrictTo("parent"), notificationState)
 export default router

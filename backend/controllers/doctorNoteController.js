@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 import User from '../models/userModel.js'
 import catchAsync from "../Utils/CatchAsync.js"
 import AppError from "../Utils/AppError.js"
-// doctor methods 
+
 export const writeNote = catchAsync(async(req, res , next)=>{
     
    
