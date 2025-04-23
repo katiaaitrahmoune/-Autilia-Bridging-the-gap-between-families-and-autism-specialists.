@@ -419,32 +419,17 @@ res.status(200).json({success : true , message : "User deleetd successfully"})
 export const getinfo = catchAsync(async(req, res, next) => {
     const parentId = req.user.id;
   
-    const user = await User.findById(parentId)
-      .select('orthophonisteId psychologueId')
-      .lean();
+   const psychologue = await User.findOne({_id:parentId}).select("orthophonisteId").populate("orthophonisteId", "email name phoneNumber profilePicture description");
+   
+  const orth = await User.findOne({ _id:parentId }).select("psychologueId").populate("psychologueId", "email name phoneNumber profilePicture description address city price ");
   
-    if (!user) throw new Error("Parent not found");
-  
-    const [orthophoniste, psychologue] = await Promise.all([
-      user.orthophonisteId ? 
-        User.findById(user.orthophonisteId)
-          .select('email name phoneNumber profilePicture description')
-          .lean() : 
-        null,
-      user.psychologueId ? 
-        User.findById(user.psychologueId)
-          .select('email name phoneNumber profilePicture description address city price age')
-          .lean() : 
-        null
-    ]);
-  
+   
     res.status(200).json({
       success: true,
-      data: {
-        orthophoniste, 
-        psychologue    
+       data2: orth,
+       data1: psychologue   
       }
-    });
+    );
   });
 
 export const userinfo = catchAsync(async (req,res,next)=>{
