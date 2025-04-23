@@ -420,7 +420,6 @@ export const getinfo = catchAsync(async(req, res, next) => {
     const parentId = req.user.id;
   
     const user = await User.findById(parentId)
-      .select('_id')
       .populate([
         { 
           path: 'psychologueId', 
