@@ -37,9 +37,7 @@ export const GetDoctorTasks = catchAsync(async (req, res, next) => {
     const tasks = await Task.find({ doctoreId: req.user.id, parentId: parentid })
         .select('title description state');
 
-    if (!tasks.length) {
-        return next(new AppError('No tasks assigned by this doctor to this parent', 404));
-    }
+    
 
     res.status(200).json({ succes: true, data: tasks });
 });
