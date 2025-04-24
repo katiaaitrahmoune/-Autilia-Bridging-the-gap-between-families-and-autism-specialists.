@@ -12,7 +12,7 @@ export const sendSMS = async (phone, message) => {
   try {
   await vonage.sms.send({
       to: `+213${phone}`,
-      from: "Vonage APIs",
+      from: "Autilia Team",
       text: message
     });
 
