@@ -478,7 +478,7 @@ export const sendPhoneVerificationCode = catchAsync(async (req, res, next) => {
 
   const code = Math.floor(100000 + Math.random() * 900000).toString();
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000); 
-  console.log(code);
+ 
 
   let setting = await Setting.findOne({ userId: user._id });
   if (!setting) {
