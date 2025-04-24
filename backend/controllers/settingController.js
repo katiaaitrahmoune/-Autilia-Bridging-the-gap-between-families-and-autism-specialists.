@@ -11,6 +11,7 @@ import Appt from './../models/apptModel.js'
 import parentNote from './../models/parentNoteModel.js'
 import doctorNote from './../models/doctorNoteModel.js'
 import Summary from '../models/summaryModel.js'
+import sendSMS from './../Utils/sms.js'
 import fs from "fs";
 import path from "path";
 import crypto from 'crypto';
@@ -448,3 +449,93 @@ export const notificationState = catchAsync(async (req,res,next)=>{
     
     res.status(200).json({success : true , data :setting })
     })
+
+    // SMS PART
+
+export const sendPhoneVerificationCode = catchAsync(async (req, res, next) => {
+
+  const { currentPassword, newPhoneNumber } = req.body;
+
+  if (!currentPassword || !newPhoneNumber) {
+      return next(new AppError('Current password and new phone number are required.', 400));
+  }
+
+  const user = await User.findById(req.user.id).select('+password phoneNumber');
+
+  if (!user) {
+      return next(new AppError('User not found.', 404));
+  }
+
+  const isPasswordCorrect = await user.correctPassword(currentPassword, user.password);
+  if (!isPasswordCorrect) {
+      return next(new AppError('Incorrect current password.', 401));
+  }
+
+  const existingUser = await User.findOne({ phoneNumber: newPhoneNumber });
+  if (existingUser) {
+      return next(new AppError('This phone number is already registered by another user.', 400));
+  }
+
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000); 
+  console.log(code);
+
+  let setting = await Setting.findOne({ userId: user._id });
+  if (!setting) {
+      setting = new Setting({ userId: user._id }); 
+  }
+
+  setting.phoneVerification = {
+      code,
+      newNumber: newPhoneNumber,
+      expiresAt,
+  };
+
+  await setting.save(); 
+
+
+await sendSMS(newPhoneNumber , `Your verification code is: ${code}`)
+      
+      return res.status(200).json({
+          message: 'Verification code sent via SMS.',
+      });
+
+});
+
+
+export const verifyPhoneCodeAndUpdate = catchAsync(async (req, res, next) => {
+  const userId = req.user._id;
+  const {code} = req.body; 
+
+  const setting = await Setting.findOne({ userId });
+  if (!setting || !setting.phoneVerification) {
+      return next(new AppError('No verification request found!', 400));
+
+  }
+
+  if (!code) {
+      return next(new AppError('Code is required!', 400));
+  }
+
+ 
+  const { code: savedCode, newNumber, expiresAt } = setting.phoneVerification;
+  
+
+  if (Date.now() > new Date(expiresAt)) {
+      return next(new AppError('Verification Code has expired!', 400));
+  }
+  
+  if (String(code) !== String(savedCode)) {
+      return next(new AppError('Invalid verification code!', 400));
+  }
+
+  const user = await User.findById(userId).select('phoneNumber');
+  user.phoneNumber = newNumber;
+  setting.phoneVerification = undefined; 
+   await user.save()  
+  await setting.save();
+
+  res.status(200).json({
+      message: 'Phone number updated successfully.',
+  });
+});

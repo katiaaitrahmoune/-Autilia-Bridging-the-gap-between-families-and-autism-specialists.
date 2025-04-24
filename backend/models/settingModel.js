@@ -37,7 +37,14 @@ const settingSchema = new mongoose.Schema({
         type:String
     },
     otpExpires:
-        { type: Date }
+        { type: Date },
+        phoneVerification: {
+            code: String,
+        newNumber: { 
+            type: Number, 
+             max: 999999999 },
+            expiresAt: Date
+          }
     
 })
 export const setting = mongoose.model("setting" ,settingSchema )
