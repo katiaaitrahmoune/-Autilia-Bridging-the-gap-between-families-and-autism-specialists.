@@ -354,15 +354,18 @@ export const changeTeam = catchAsync(async(req , res,next)=>{
     await Task.deleteMany({
         parentId
     })
+    
+const chat = await Chat.find({users : {$in : [parentId]}})
 
-    const chat = await Chat.find({users : {$in : [parentId]}})
+
 if(chat.length===1){
+      
     await Chat.findByIdAndDelete(chat._id)
     await Message.deleteMany({chat : chat._id})
 } else if(chat.length===2){
-    for (const chat of chats) {
-        await Chat.findByIdAndDelete(chat._id);
-        await Message.deleteMany({ chatId: chat._id });
+    for (const singleChat of chat) {
+        await Chat.findByIdAndDelete(singleChat._id);
+        await Message.deleteMany({ chatId: singleChat._id });
 }}
 await Appt.deleteMany({parentId})
 await parentNote.deleteOne({parentId})
