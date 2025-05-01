@@ -172,33 +172,33 @@ export const parentupdateProfile = catchAsync(async (req, res, next) => {
         }})
 
 //---------------update password ---parent/doctor----------------------
-export const updatePassword = catchAsync (async(req,res,next)=>{
+export const updatePassword = catchAsync(async (req, res, next) => {
+  const { currentPassword, password, passwordconfirm } = req.body; // Fixed typo
 
-const {curentpassword,password,passwordconfirm} = req.body
+  if (password !== passwordconfirm) {
+    return next(new AppError("Passwords do not match!", 400));
+  }
 
- const user =await User.findById(req.user.id).select('+password');
- if (! (await user.correctPassword(curentpassword,user.password))) {
-   return next ( new AppError('password incorrect',401))
- }
+  const user = await User.findById(req.user.id).select('+password');
+  if (!(await user.correctPassword(currentPassword, user.password))) {
+    return next(new AppError('Current password is incorrect', 401));
+  }
 
- user.password= password;
- user.passwordConfirm= passwordconfirm;
- await user.save();
+  user.password = password;
+  user.passwordConfirm = passwordconfirm;
+  await user.save();
 
- const templatePath = path.join(__dirname, "..", "utils", "confirmationEmail.html");
- let emailTemplate = fs.readFileSync(templatePath, "utf8");
- emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}",'password' ); 
- emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}",'password' ); 
-  try {
-      await sendEmail(user.email, "Changed Password Alert", "", emailTemplate);
-      res.status(200).json({success : true ,message: "password updated and an email of confirmation are sent to the parent"})
-    } catch (err) {
-     
-      return next(new AppError("There was an error sending the email, please try again later!", 500));
-    }
+  
+  const templatePath = path.join(__dirname, "..", "utils", "confirmationEmail.html");
+  let emailTemplate = fs.readFileSync(templatePath, "utf8");
+  emailTemplate = emailTemplate.replace("{{FIELD_UPDATED}}", "password");
 
-
- })    
+  await sendEmail(user.email, "Password Changed", "", emailTemplate);
+  res.status(200).json({ 
+    success: true, 
+    message: "Password updated and confirmation email sent." 
+  });
+});  
 
  //---------------otp verification ---parent/doctor----------------------
  export const sendVerifieEmail = catchAsync (async(req,res,next)=>{
