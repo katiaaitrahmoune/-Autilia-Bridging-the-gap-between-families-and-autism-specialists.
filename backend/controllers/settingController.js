@@ -194,12 +194,9 @@ const {curentpassword,password,passwordconfirm} = req.body
       res.status(200).json({success : true ,message: "password updated and an email of confirmation are sent to the parent"})
     } catch (err) {
      
-  
       return next(new AppError("There was an error sending the email, please try again later!", 500));
     }
- if( user.role === "parent" ){
-    auth.sendTokenParent(user, 200, res);}
-    else {auth.sendTokenDoctor(user, 200, res)}
+
 
  })    
 
