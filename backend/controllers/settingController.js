@@ -542,3 +542,12 @@ export const verifyPhoneCodeAndUpdate = catchAsync(async (req, res, next) => {
       message: 'Phone number updated successfully.',
   });
 });
+
+export const doctorinfo = catchAsync(async (req,res,next)=>{
+  const doctorId= req.user.id;
+ let user
+  if (req.user.role === "psychologue"){ user = await User.findById(doctorId).select(' price address  city  email description experience')}
+  else {user = await User.findById(doctorId).select(' address  city  email description experience')}
+  if (!user){ return next(new AppError("user not found" , 400))}  
+  res.status(200).json({success : true , data :user })
+  })

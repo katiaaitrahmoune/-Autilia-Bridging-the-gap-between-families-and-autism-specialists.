@@ -1,5 +1,5 @@
 import express from 'express'
-import { parentupdateProfile ,emailnotification,doctorupdateProfile,updatePassword,sendVerifieEmail,updateEmail,verifyPhoneCodeAndUpdate,sendPhoneVerificationCode, updateProfilePicture , changeTeam , deleteAccount,getinfo,userinfo,notificationState} from '../controllers/settingController.js'
+import { parentupdateProfile ,emailnotification,doctorupdateProfile,updatePassword,sendVerifieEmail,updateEmail,verifyPhoneCodeAndUpdate,sendPhoneVerificationCode, updateProfilePicture , changeTeam , deleteAccount,getinfo,userinfo,notificationState,doctorinfo} from '../controllers/settingController.js'
 import {protectDoctor , protectParent, restrictTo} from '../Utils/Auth.js'
 const router = express.Router() 
 router.route('/parent/setting/updateProfile').patch(protectParent, restrictTo( "parent"),parentupdateProfile);
@@ -19,4 +19,7 @@ router.route('/parent/setting/userInfo').get(protectParent, restrictTo("parent")
 router.route('/parent/setting/notificationState').get(protectParent, restrictTo("parent"), notificationState)
 router.route('/parent/setting/sendPhoneCode').post(protectParent, restrictTo("parent"), sendPhoneVerificationCode);
 router.route('/parent/setting/verifyPhoneCode').post(protectParent, restrictTo("parent"), verifyPhoneCodeAndUpdate);
+router.route('/doctor/setting/sendPhoneCode').post(protectParent, restrictTo("parent"), sendPhoneVerificationCode);
+router.route('/doctor/setting/verifyPhoneCode').post(protectParent, restrictTo("parent"), verifyPhoneCodeAndUpdate);
+router.route('/doctor/setting/doctorinfo').get(protectDoctor, restrictTo("psychologue" , "orthophoniste"),doctorinfo )
 export default router
