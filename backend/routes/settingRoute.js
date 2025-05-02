@@ -19,7 +19,7 @@ router.route('/parent/setting/userInfo').get(protectParent, restrictTo("parent")
 router.route('/parent/setting/notificationState').get(protectParent, restrictTo("parent"), notificationState)
 router.route('/parent/setting/sendPhoneCode').post(protectParent, restrictTo("parent"), sendPhoneVerificationCode);
 router.route('/parent/setting/verifyPhoneCode').post(protectParent, restrictTo("parent"), verifyPhoneCodeAndUpdate);
-router.route('/doctor/setting/sendPhoneCode').post(protectParent, restrictTo("parent"), sendPhoneVerificationCode);
-router.route('/doctor/setting/verifyPhoneCode').post(protectParent, restrictTo("parent"), verifyPhoneCodeAndUpdate);
+router.route('/doctor/setting/sendPhoneCode').post(protectDoctor, restrictTo("psychologue" , "orthophoniste"), sendPhoneVerificationCode);
+router.route('/doctor/setting/verifyPhoneCode').post(protectDoctor, restrictTo("psychologue" , "orthophoniste"), verifyPhoneCodeAndUpdate);
 router.route('/doctor/setting/doctorinfo').get(protectDoctor, restrictTo("psychologue" , "orthophoniste"),doctorinfo )
 export default router
