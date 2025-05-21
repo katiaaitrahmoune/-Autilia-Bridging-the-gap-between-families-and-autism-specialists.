@@ -55,7 +55,7 @@ export const getInvitations = catchAsync(async (req, res, next) => {
     else if (doctor.role === "psychologue") filter = { psychologueId: doctor._id, status: false };
     else return next(new AppError("Unauthorized access", 403));
 
-    const invitations = await Invitation.find(filter, "parentId").populate("parentId", "name");
+    const invitations = await Invitation.find(filter, "parentId").populate("parentId", "name childName");
     res.status(200).json({ success: true, invitations });
 });
 
