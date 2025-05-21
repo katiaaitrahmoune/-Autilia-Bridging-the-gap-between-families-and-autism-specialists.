@@ -17,6 +17,7 @@ import errorHandler from './controllers/errorController.js'
 import AppError from './Utils/AppError.js'
 import summary from './routes/summaryRoute.js'
 import setting from './routes/settingRoute.js'
+import gemini from './routes/geminiRoute.js'
 dotenv.config()
 // like console.log (x) and x does not exist
 process.on('uncaughtException', err => {
@@ -49,6 +50,7 @@ app.use('/doctor' , doctorNote)
 app.use('/parent' , parentNote)
 app.use('/user',summary)
 app.use('/user',setting)
+app.use('/user',gemini)
 
 app.use('/uploads', express.static('uploads'));
 app.all('*', (req, res, next) => {
