@@ -66,13 +66,15 @@ export const uploadArticle = [
             articlePhotos: photoUrls,
             doctorname: req.user.name,
             articleTextFile:extractedText ,
-            doctoreId: req.user.id
+            doctoreId: req.user.id,
+            profilePicture:req.user.profilePicture
         });
         console.log("Sent article data:", article);
         res.status(201).json({
             success: true,
             message: "File uploaded and parsed successfully",
-            article: article
+            article: article,
+            
         });
     })
 ];
