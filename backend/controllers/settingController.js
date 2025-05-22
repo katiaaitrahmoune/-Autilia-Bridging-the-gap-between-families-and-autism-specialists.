@@ -435,10 +435,13 @@ export const getinfo = catchAsync(async(req, res, next) => {
 
 export const userinfo = catchAsync(async (req,res,next)=>{
 const parentId= req.user.id;
+console.log(req.use)
 const user = await User.findById(parentId).select('name address dateOfBirth city childName autiliaTestResult email')
 if (!user){ return next(new AppError("user not found" , 400))}
 
-res.status(200).json({success : true , data :user })
+let newParent= false
+if (! req.user.psychologueId ){ newParent = true } else newParent = false
+res.status(200).json({success : true , data :user , state:newParent})
 })
 
 export const notificationState = catchAsync(async (req,res,next)=>{
@@ -446,6 +449,7 @@ export const notificationState = catchAsync(async (req,res,next)=>{
     const setting = await Setting.findOne({userId :req.user.id})
     .select('cancelapptNotification newapptNotification invNotification TaskNotification')
     if (!setting){  setting = await Setting.create({ userId: req.user.id  });}
+    
     
     res.status(200).json({success : true , data :setting })
     })

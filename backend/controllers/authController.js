@@ -41,8 +41,8 @@ export const signup = async (req, res) => {
   try {
   const newUser= new User(req.body)
     await newUser.save();
-
-    if (req.body.role === "parent") { sendTokenParent(newUser, 200, res);}
+  
+      if (req.body.role === "parent") { sendTokenParent(newUser, 200, res);}
     else {res.status(200).json({ succes: true, newuser: newUser });}
 
   } catch (error) {
@@ -50,6 +50,7 @@ export const signup = async (req, res) => {
     res.status(500).json({ succes: false, error: error.message });
   }
 };
+
 export const doctorLogin = async (req, res) => {
   try {
     const { email, password } = req.body;
